@@ -1,0 +1,718 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\kf}[2]{\|#1\|_{[#2]}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\dist}{\operatorname{dist}}
+
+\title{Resolution of Nikiforov's Extremal Ky Fan $k$-Norm Problems for Connected Graphs and Trees}
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In his survey \emph{Beyond graph energy: norms of graphs and matrices} (Linear Algebra Appl.\ 506, 2016, 82 to 138; arXiv:1510.02850), Vladimir Nikiforov posed two extremal problems for the Ky Fan $k$-norm $\kf{G}{k} = \sum_{j=1}^k \sigma_j(A(G))$ of the adjacency matrix of a graph $G$: Problem~3.34 asks whether $\kf{G}{k} \ge \kf{P_n}{k}$ holds for every fixed $k \ge 2$ and every connected graph $G$ of sufficiently large order $n$, where $P_n$ is the path on $n$ vertices; Problem~3.35 asks how large $\kf{T}{k}$ can be for a tree $T$ of sufficiently large order $n$. We resolve both problems across all $k \ge 2$.
+
+For Problem~3.34, we prove an affirmative resolution with uniqueness: for every $k \ge 2$ and every integer $n \ge N_0(k) := (4k^2)^{D_0(k)} + 1$, where $D_0(k) := \lfloor 8\sqrt{k(k+1)(k+3)} \rfloor - 1$, every connected graph $G$ of order $n$ satisfies $\kf{G}{k} \ge \kf{P_n}{k}$, with equality if and only if $G \cong P_n$. For $k = 2$, the same inequality holds unconditionally for all $n \ge 2$. Conversely, for every $k \ge 3$ the large-order hypothesis is essential: we determine the exact star-versus-path threshold $n_*(k)$ such that $\kf{S_n}{k} < \kf{P_n}{k}$ for $\max(4, k) \le n \le n_*(k)$ and $\kf{S_n}{k} > \kf{P_n}{k}$ for $n \ge n_*(k)+1$, namely $n_*(3) = 7$, $n_*(k) = k^2 - 1$ for $4 \le k \le 13$, and $n_*(k) = k^2$ for all $k \ge 14$. Our proof is self-contained and combines a universal spectral gap above~$2$ for non-Smith connected graphs of order $n \ge 10$ (bounded below by $\tau_{10} = \lambda_1(T(1,2,6)) = \sqrt{\lambda_L} + \lambda_L^{-1/2} > 305/152$, where $\lambda_L$ is Lehmer's smallest known Salem number, and by $\beta_0 = \sqrt{2+\sqrt{5}} > 37/18$ in the non-bipartite case), exact trigonometric comparisons for the four infinite Smith families $\{P_n, D_n, C_n, \widetilde{D}_n\}$, the Moore diameter bound, and singular value interlacing along an induced shortest path.
+
+For Problem~3.35, let $c_k := 2k$ if $k$ is even and $c_k := 2k - 1$ if $k$ is odd. We prove the universal sharp upper bound $\kf{T}{k} \le \sqrt{c_k(n-1)}$ for every tree $T$ of order $n \ge 2$ and every $k \ge 1$, together with a complete classification of equality across all $k$ and $n$: equality holds if and only if $T \cong S_n$ for $k \in \{1, 2\}$, if and only if $T$ is the balanced double star $D(2,2)$ of order $6$ for $k = 3$, and never for any $k \ge 4$. Moreover, using an explicit family of $2$-subdivided hub paths $Q(r; d_1, \dots, d_r)$, we prove matching explicit lower bounds within $O_k(n^{-3/2})$ of $\sqrt{c_k(n-1)}$ for every $k \ge 2$, thereby establishing the exact two-term asymptotic expansion
+\[
+  \max_{T \in \mathcal{T}_n} \kf{T}{k}
+  = \sqrt{c_k(n-1)} - O_k(n^{-3/2})
+  = \sqrt{c_k n} - \frac{\sqrt{c_k}}{2\sqrt{n}} + O_k(n^{-3/2}).
+\]
+All algebraic certificates, polynomial identities, Diophantine classifications, and combinatorial bounds are independently verified in exact zero-float rational arithmetic, 55-digit arbitrary precision, pytest with adversarial controls, and an Init-only Lean~4.36.0 formalization.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Let $G$ be a simple undirected graph of order $n$ with adjacency matrix $A(G)$, real symmetric eigenvalues $\lambda_1(G) \ge \lambda_2(G) \ge \dots \ge \lambda_n(G)$, and singular values $\sigma_1(G) \ge \sigma_2(G) \ge \dots \ge \sigma_n(G) \ge 0$, which are the moduli $|\lambda_i(G)|$ sorted in nonincreasing order. For any integer $k \ge 1$, the \emph{Ky Fan $k$-norm} of $G$ is
+\[
+  \kf{G}{k} := \sum_{j=1}^k \sigma_j(G),
+\]
+with the standard convention $\sigma_j(G) = 0$ for $j > n$. For $k = 1$, $\kf{G}{1} = \lambda_1(G)$ is the spectral radius, while for $k = n$, $\kf{G}{n} = \sum_{j=1}^n |\lambda_j(G)|$ is the graph energy $\mathcal{E}(G)$.
+
+In his comprehensive survey on unitarily invariant norms of graphs and matrices~\cite{Nikiforov2016}, Vladimir Nikiforov initiated the systematic extremal theory of $\kf{G}{k}$ and closed Section~3 with two natural graph-energy analogues for connected graphs and trees:
+\begin{itemize}
+  \item \textbf{Problem 3.34 (\cite{Nikiforov2016}).} \emph{Let $k \ge 2$ and let $G$ be a connected graph of sufficiently large order $n$. Is it true that $\kf{G}{k} \ge \kf{P_n}{k}$, where $P_n$ is the path of order $n$?}
+  \item \textbf{Problem 3.35 (\cite{Nikiforov2016}).} \emph{Let $k \ge 2$ and let $T$ be a tree of sufficiently large order $n$. How large can $\kf{T}{k}$ be?}
+\end{itemize}
+Recall that for total graph energy ($k = n$), Gutman~\cite{Gutman1977} proved that among trees of order $n$, the path $P_n$ maximizes $\mathcal{E}(T)$ and the star $S_n = K_{1,n-1}$ minimizes $\mathcal{E}(T)$. For fixed $k \ge 2$ and $n \to \infty$, the roles reverse completely: the path has bounded Ky Fan $k$-norm $\kf{P_n}{k} \to 2k$, whereas stars and multi-hub trees have Ky Fan $k$-norm growing as $\Theta_k(\sqrt{n})$.
+
+We resolve both Problem~3.34 and Problem~3.35 across all $k \ge 2$. Let $\mathcal{T}_n$ denote the set of all trees of order $n$.
+
+\begin{theorem}[Resolution of Nikiforov's Problem 3.34]\label{thm:p334}
+Let $k \ge 2$ be an integer, and define
+\[
+  D_0(k) := \left\lfloor 8\sqrt{k(k+1)(k+3)} \right\rfloor - 1,
+  \qquad
+  N_0(k) := (4k^2)^{D_0(k)} + 1.
+\]
+\begin{enumerate}
+  \item[\emph{(a)}] \emph{(Global minimality for large $n$.)} For every $n \ge N_0(k)$ and every connected graph $G$ of order $n$,
+  \[
+    \kf{G}{k} \ge \kf{P_n}{k},
+  \]
+  with equality if and only if $G \cong P_n$.
+  \item[\emph{(b)}] \emph{(Unconditional $k = 2$ case.)} For $k = 2$, $\kf{G}{2} \ge \kf{P_n}{2}$ holds for every integer $n \ge 2$ and every connected graph $G$ of order $n$, with equality if and only if $G \cong P_n$.
+  \item[\emph{(c)}] \emph{(Exact necessity of the large-order threshold for $k \ge 3$.)} For every $k \ge 3$, define
+  \[
+    n_*(k) := \begin{cases}
+      7, & k = 3, \\
+      k^2 - 1, & 4 \le k \le 13, \\
+      k^2, & k \ge 14.
+    \end{cases}
+  \]
+  Then the star $S_n$ satisfies $\kf{S_n}{k} < \kf{P_n}{k}$ for every integer $n$ with $\max(4, k) \le n \le n_*(k)$ (while $S_3 \cong P_3$ at $k = n = 3$), and $\kf{S_n}{k} > \kf{P_n}{k}$ for every $n \ge n_*(k) + 1$. In particular, any valid threshold in part~\emph{(a)} must satisfy $N_0(k) \ge n_*(k) + 1$.
+\end{enumerate}
+\end{theorem}
+
+The key structural engine behind Theorem~\ref{thm:p334}(a) is a self-contained universal spectral gap above~$2$ for connected graphs of order $n \ge 10$ outside the four infinite Smith families $\{P_n, D_n, C_n, \widetilde{D}_n\}$ (Theorem~\ref{thm:gap}). Combined with the Moore bound on the diameter of bounded-degree graphs and singular value interlacing along a shortest induced path $P_{D+1}$, any non-Smith connected graph with $\lambda_1(G) < 2k$ gains a fixed spectral surplus at $\sigma_1(G)$ (or at $\sigma_1(G)+\sigma_2(G)$ when bipartite) that overwhelms the $O(k^3/D^2)$ loss on the remaining singular values as soon as $D > D_0(k)$.
+
+For Problem~3.35, bipartite spectral symmetry splits the sharp leading constant by the parity of $k$.
+
+\begin{theorem}[Resolution of Nikiforov's Problem 3.35]\label{thm:p335}
+For every integer $k \ge 1$, set
+\[
+  c_k := \begin{cases}
+    2k, & k \text{ even}, \\
+    2k - 1, & k \text{ odd}.
+  \end{cases}
+\]
+\begin{enumerate}
+  \item[\emph{(a)}] \emph{(Universal sharp upper bound.)} For every bipartite graph $G$ with $m \ge 1$ edges and every $k \ge 1$, $\kf{G}{k} \le \sqrt{c_k m}$. In particular, for every tree $T \in \mathcal{T}_n$ ($n \ge 2$),
+  \[
+    \kf{T}{k} \le \sqrt{c_k(n - 1)}.
+  \]
+  \item[\emph{(b)}] \emph{(Complete equality classification.)} Among all trees $T \in \mathcal{T}_n$ ($n \ge 2$), equality $\kf{T}{k} = \sqrt{c_k(n-1)}$ holds:
+  \begin{itemize}
+    \item for $k \in \{1, 2\}$, if and only if $T \cong S_n$;
+    \item for $k = 3$, if and only if $n = 6$ and $T \cong D(2,2)$, the balanced double star obtained by joining the centers of two copies of $K_{1,2}$ by an edge;
+    \item for every $k \ge 4$, never: strict inequality $\kf{T}{k} < \sqrt{c_k(n-1)}$ holds for all $n \ge 2$ and all $T \in \mathcal{T}_n$.
+  \end{itemize}
+  \item[\emph{(c)}] \emph{(Matching explicit constructions to $O_k(n^{-3/2})$.)}
+  \begin{itemize}
+    \item If $k = 2m \ge 2$ is even and $n \ge 3k + 1$, let $r_0 := (n-1) \bmod m$. There exists an explicit $2$-subdivided path of $m$ hubs $Q_n = Q(m; d_1, \dots, d_m) \in \mathcal{T}_n$ such that
+    \[
+      \kf{Q_n}{2m}
+      \ge \sqrt{2k(n-1)} - \frac{m^{3/2}\bigl(2(m-1) + r_0(m-r_0)/m\bigr)}{2(n-1)^{3/2}},
+    \]
+    and as $n \to \infty$ along a fixed residue class $r_0$, its exact deficit satisfies
+    \[
+      \sqrt{2k(n-1)} - \kf{Q_n}{2m}
+      = \frac{m^{3/2}\bigl(2(m-1) + r_0(m-r_0)/m\bigr)}{4(n-1)^{3/2}} + O_k(n^{-5/2}).
+    \]
+    \item If $k = 2m + 1 \ge 3$ is odd and $n \ge 10k - 4$, there exists an explicit $2$-subdivided path of $m+1$ hubs $Q(m+1; d_1, \dots, d_{m+1}) \in \mathcal{T}_n$ such that
+    \[
+      \kf{Q(m+1; d_1, \dots, d_{m+1})}{2m+1}
+      \ge \sqrt{(2k-1)(n-1)} - \frac{(2k-1)^{3/2}(49m + 100)}{64(n-1)^{3/2}}.
+    \]
+  \end{itemize}
+  \item[\emph{(d)}] \emph{(Exact two-term asymptotic expansion.)} Consequently, for every fixed integer $k \ge 2$,
+  \[
+    \max_{T \in \mathcal{T}_n} \kf{T}{k}
+    = \sqrt{c_k(n-1)} - O_k(n^{-3/2})
+    = \sqrt{c_k n} - \frac{\sqrt{c_k}}{2\sqrt{n}} + O_k(n^{-3/2}).
+  \]
+\end{enumerate}
+\end{theorem}
+
+The remainder of this paper is organized as follows. Section~\ref{sec:gap} establishes the self-contained universal spectral gap above~$2$ via Collatz and Wielandt's theorem for cycles with a pendant edge and nine exact rational Rayleigh certificates for trees. Section~\ref{sec:smith} compares the four infinite Smith families $\{P_n, D_n, C_n, \widetilde{D}_n\}$. Section~\ref{sec:p334} proves Theorem~\ref{thm:p334}. Section~\ref{sec:p335} proves Theorem~\ref{thm:p335}. Section~\ref{sec:verify} summarizes the five-layer computational and formal verification package.
+
+\section{A Self-Contained Universal Spectral Gap Above \texorpdfstring{$2$}{2}}\label{sec:gap}
+
+Recall the four infinite families of connected graphs with spectral radius at most~$2$ classified by Smith~\cite{Smith1970}:
+\begin{itemize}
+  \item $P_n$ ($n \ge 1$): the path on $n$ vertices;
+  \item $C_n$ ($n \ge 3$): the cycle on $n$ vertices;
+  \item $D_n$ ($n \ge 4$): the tree obtained by attaching two pendant leaves to one endpoint of $P_{n-2}$ (equivalently, the spider $T(1, 1, n-3)$);
+  \item $\widetilde{D}_n$ ($n \ge 5$): the tree obtained by attaching two pendant leaves to each endpoint of $P_{n-4}$ (for $n = 5$, $\widetilde{D}_5 = K_{1,4}$).
+\end{itemize}
+The remaining six sporadic Smith graphs $E_6, E_7, E_8, \widetilde{E}_6, \widetilde{E}_7, \widetilde{E}_8$ all have order at most~$9$. We denote by $T(a_1, \dots, a_s)$ the spider tree consisting of a single root vertex of degree~$s$ with $s$ disjoint paths of lengths $a_1, \dots, a_s \ge 1$ attached to it, and by $H(a_1, b_1; d; a_2, b_2)$ the double-fork tree formed by a path of length $d \ge 1$ connecting two branch vertices $u, w$, with two paths of lengths $a_1, b_1 \ge 1$ attached at $u$ and two paths of lengths $a_2, b_2 \ge 1$ attached at $w$. Let $C_m + e$ denote the unicyclic graph obtained by attaching a single pendant edge to a vertex of $C_m$ ($m \ge 3$).
+
+Define the two spectral constants
+\[
+  \beta_0 := \sqrt{2 + \sqrt{5}} \approx 2.0581710273,
+  \qquad
+  \tau_{10} := \lambda_1(T(1,2,6)) \approx 2.0065936183.
+\]
+The constant $\beta_0 = \phi^{1/2} + \phi^{-1/2}$ (with $\phi = (1+\sqrt{5})/2$) is Hoffman's limit point~\cite{Hoffman1972}, while $\tau_{10}$ is the smallest spectral radius above~$2$ among all graphs, appearing in Brouwer and Neumaier's classification of graphs with spectral radius in $(2, \beta_0)$~\cite{BrouwerNeumaier1989}. Rather than invoking~\cite{BrouwerNeumaier1989} as a black box, we give a complete, self-contained proof of the exact threshold we require.
+
+\begin{theorem}[Universal spectral gap above $2$]\label{thm:gap}
+Let $G$ be a connected graph of order $n \ge 10$ with $G \notin \{P_n, D_n, C_n, \widetilde{D}_n\}$.
+\begin{enumerate}
+  \item[\emph{(a)}] If $G$ contains a cycle, then $\lambda_1(G) > \beta_0 > \frac{37}{18} = 2 + \frac{1}{18}$.
+  \item[\emph{(b)}] If $G$ is a tree, then $\lambda_1(G) \ge \tau_{10} > \frac{305}{152} = 2 + \frac{1}{152}$, with equality if and only if $G \cong T(1,2,6)$ (when $n = 10$).
+\end{enumerate}
+Moreover, $\tau_{10}$ is the largest real root of the characteristic polynomial of $T(1,2,6)$,
+\begin{equation}\label{eq:p10}
+  p_{10}(x) = x^{10} - 9x^8 + 27x^6 - 31x^4 + 12x^2 - 1,
+\end{equation}
+and satisfies $\tau_{10} = \sqrt{\lambda_L} + \lambda_L^{-1/2}$, where $\lambda_L \approx 1.1762808183$ is Lehmer's smallest known Salem number, the largest real root of $L_{10}(t) = t^{10} + t^9 - t^7 - t^6 - t^5 - t^4 - t^3 + t + 1$.
+\end{theorem}
+
+We establish Theorem~\ref{thm:gap} through two self-contained lemmas and exact rational certificates.
+
+\begin{lemma}[Cycle case]\label{lem:cycle-gap}
+Every connected graph $G \not\cong C_n$ that contains a cycle contains $C_m + e$ as a subgraph for some $m \ge 3$. Moreover, $\lambda_1(C_m + e) > \beta_0 > \frac{37}{18}$ for every $m \ge 3$.
+\end{lemma}
+
+\begin{proof}
+Let $C$ be a cycle in $G$ of length $m \ge 3$. If $V(C) \neq V(G)$, connectivity yields an edge from some vertex $u_0 \in V(C)$ to a vertex $w \in V(G) \setminus V(C)$, giving $C_m + e \subseteq G$. If $V(C) = V(G)$, then since $G \not\cong C_n$ there exists a chord $uv \in E(G) \setminus E(C)$; replacing one of the two $u$ to $v$ arcs of $C$ by $uv$ produces a strictly shorter cycle $C'$ with $V(C') \subsetneq V(G)$, reducing to the first case.
+
+Now fix $m \ge 3$, label the vertices of $C_m$ cyclically as $0, 1, \dots, m-1$, and attach the pendant leaf $w$ to vertex~$0$. Let $\phi := \frac{1+\sqrt{5}}{2}$ (so $\phi^2 = \phi + 1$ and $\phi^{-1} = \phi - 1$), and set $r := \phi^{-1/2} \in (0, 1)$. Then
+\[
+  r + r^{-1} = \sqrt{r^2 + r^{-2} + 2} = \sqrt{\phi^{-1} + \phi + 2} = \sqrt{2 + \sqrt{5}} = \beta_0,
+\]
+and the identity $(r^{-1} + r)(r^{-1} - r) = r^{-2} - r^2 = \phi - \phi^{-1} = 1$ gives
+\begin{equation}\label{eq:beta-id}
+  \beta_0 - 2r = \frac{1}{\beta_0}.
+\end{equation}
+Define a strictly positive vector $x \in \R_{>0}^{m+1}$ on $V(C_m + e)$ by
+\[
+  x_j := r^j + r^{m-j} \quad (0 \le j \le m-1),
+  \qquad
+  x_w := \frac{1 + r^m}{\beta_0} = \frac{x_0}{\beta_0}.
+\]
+Let $A = A(C_m + e)$. We evaluate $(Ax)_v$ at every vertex $v$:
+\begin{itemize}
+  \item At $v = w$: $(Ax)_w = x_0 = \beta_0 x_w$.
+  \item At $v = j \in \{1, \dots, m-2\}$:
+  \[
+    (Ax)_j = x_{j-1} + x_{j+1} = (r^{j-1} + r^{m-j+1}) + (r^{j+1} + r^{m-j-1}) = (r^{-1} + r)(r^j + r^{m-j}) = \beta_0 x_j.
+  \]
+  \item At $v = m-1$: $(Ax)_{m-1} = x_{m-2} + x_0 = (r^{m-2} + r^2) + (1 + r^m) = (r^{-1}+r)(r^{m-1} + r) = \beta_0 x_{m-1}$.
+  \item At $v = 0$: using \eqref{eq:beta-id},
+  \begin{align*}
+    (Ax)_0 - \beta_0 x_0
+    &= (x_1 + x_{m-1} + x_w) - \left(2r + \frac{1}{\beta_0}\right)(1 + r^m) \\
+    &= \left(2r + 2r^{m-1} + \frac{1+r^m}{\beta_0}\right) - \left(2r + 2r^{m+1} + \frac{1+r^m}{\beta_0}\right) \\
+    &= 2r^{m-1}(1 - r^2) > 0.
+  \end{align*}
+\end{itemize}
+Since $C_m + e$ is connected, $A$ is irreducible and nonnegative, so its Perron eigenvector $y \in \R_{>0}^{m+1}$ satisfies $y^T x > 0$ and $\lambda_1(C_m + e)(y^T x) = y^T A x > \beta_0 (y^T x)$. Hence $\lambda_1(C_m + e) > \beta_0$. Finally, $\left(\frac{37}{18}\right)^2 - 2 = \frac{721}{324}$ and $721^2 = 519{,}841 < 524{,}880 = 5 \cdot 324^2$, proving $\beta_0 > \frac{37}{18}$.
+\end{proof}
+
+\begin{lemma}[Nine finite tree obstructions]\label{lem:tree-obs}
+Every tree $T$ of order $n \ge 10$ with $T \notin \{P_n, D_n, \widetilde{D}_n\}$ contains at least one of the nine finite trees
+\[
+  \mathcal{F}_9 := \bigl\{
+    K_{1,5},\; T(1,1,1,2),\; T(2,2,3),\; T(1,3,4),\; T(1,2,6),\;
+    H(1,1; d; 1,2) \ (1 \le d \le 4)
+  \bigr\}
+\]
+as a subgraph.
+\end{lemma}
+
+\begin{proof}
+Since $T \not\cong P_n$, its maximum degree satisfies $\Delta(T) \ge 3$.
+
+\emph{Case 1: $\Delta(T) \ge 4$.} Let $v$ be a vertex of degree at least~$4$. If $\deg(v) \ge 5$, then $K_{1,5} \subseteq T$. Otherwise $\deg(v) = 4$; since $n \ge 10 > 5$, $T \not\cong K_{1,4}$, so at least one neighbor of $v$ has degree at least~$2$, yielding $T(1,1,1,2) \subseteq T$.
+
+\emph{Case 2: $\Delta(T) = 3$ and $T$ has exactly one vertex $v$ of degree~$3$.} Then $T \cong T(a, b, c)$ with $1 \le a \le b \le c$ and $a + b + c = n - 1 \ge 9$. Since $T \not\cong D_n$, we must have $b \ge 2$.
+\begin{itemize}
+  \item If $a \ge 2$, then $3c \ge a + b + c \ge 9$ implies $c \ge 3$, so $T(2,2,3) \subseteq T$.
+  \item If $a = 1$ and $b \ge 3$, then $2c \ge b + c \ge 8$ implies $c \ge 4$, so $T(1,3,4) \subseteq T$.
+  \item If $a = 1$ and $b = 2$, then $c = n - 4 \ge 6$, so $T(1,2,6) \subseteq T$.
+\end{itemize}
+
+\emph{Case 3: $\Delta(T) = 3$ and $T$ has at least two vertices of degree~$3$.} Choose two vertices $u, w$ of degree~$3$ in $T$ minimizing $d := \dist_T(u, w) \ge 1$. By minimality of $d$, every internal vertex of the unique $u$ to $w$ path in $T$ has degree~$2$. Let $S \cong \widetilde{D}_{d+5}$ be the subtree induced by the $u$ to $w$ path together with the two neighbors of $u$ and the two neighbors of $w$ outside that path. Because $T$ is connected and $T \not\cong \widetilde{D}_n$, there exists an edge $xy \in E(T)$ with $x \in V(S)$ and $y \notin V(S)$. Since $u$ and $w$ already have degree $3 = \Delta(T)$ in $S$ and every internal vertex of the $u$ to $w$ path has degree~$2$ in $T$, the vertex $x$ must be one of the four leaves of $S$. Hence $S \cup \{xy\} \cong H(1,1; d; 1,2) \subseteq T$. If $1 \le d \le 4$, then $H(1,1; d; 1,2) \in \mathcal{F}_9$. If $d \ge 5$, deleting one leaf at the end of $H(1,1; d; 1,2)$ opposite to $x$ leaves a copy of $T(1, 2, d+1) \supseteq T(1,2,6) \in \mathcal{F}_9$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gap}]
+Part~(a) follows immediately from Lemma~\ref{lem:cycle-gap} and subgraph monotonicity of $\lambda_1$ for nonnegative matrices.
+
+For part~(b), exact integer evaluation of $\det(xI_{10} - A(T(1,2,6)))$ yields \eqref{eq:p10}. Substituting $x^2 = (t+1)^2/t$ into $t^5 p_{10}(x)$ gives the exact polynomial identity
+\begin{align*}
+  (t+1)^{10} - 9t(t+1)^8 &+ 27t^2(t+1)^6 - 31t^3(t+1)^4 + 12t^4(t+1)^2 - t^5 \\
+  &= t^{10} + t^9 - t^7 - t^6 - t^5 - t^4 - t^3 + t + 1 = L_{10}(t),
+\end{align*}
+establishing $\tau_{10} = \sqrt{\lambda_L} + \lambda_L^{-1/2}$. Evaluating the cleared-denominator polynomial $P_{10}(p, q) := q^{10} p_{10}(p/q)$ gives $P_{10}(305, 152) < 0$, so $p_{10}(305/152) < 0$; since $p_{10}(x) \to +\infty$ as $x \to +\infty$, we have $\tau_{10} > \frac{305}{152}$. Furthermore, expanding $P_{10}(201 + y, 100)$ in powers of $y$ yields
+\begin{align*}
+  P_{10}(201 + y, 100)
+  &= 55735392798717712001 + 167811215233125698010\,y \\
+  &\quad + 12421333185683952045\,y^2 + 350636386655928120\,y^3 \\
+  &\quad + 5170397179952210\,y^4 + 45004632012252\,y^5 \\
+  &\quad + 243660048210\,y^6 + 829752120\,y^7 \\
+  &\quad + 1728045\,y^8 + 2010\,y^9 + y^{10}.
+\end{align*}
+Every coefficient is strictly positive, so $p_{10}(x) > 0$ for all $x \ge \frac{201}{100}$, which certifies $\tau_{10} < \frac{201}{100}$.
+
+By Lemma~\ref{lem:tree-obs}, every tree $T$ of order $n \ge 10$ outside $\{P_n, D_n, \widetilde{D}_n\}$ contains some $H \in \mathcal{F}_9$. For each $H \in \mathcal{F}_9$, Table~\ref{tab:obs} exhibits an explicit integer test vector $v_H$ whose exact rational Rayleigh quotient $v_H^T A(H) v_H / (v_H^T v_H)$ exceeds $\frac{201}{100} > \tau_{10}$ for all eight trees $H \neq T(1,2,6)$, and exceeds $\frac{305}{152}$ for $T(1,2,6)$. By Perron and Frobenius strict subgraph monotonicity for connected graphs, $\lambda_1(T) \ge \lambda_1(H) \ge \tau_{10} > \frac{305}{152}$, with equality if and only if $T \cong T(1,2,6)$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact integer Rayleigh quotient certificates for all nine finite obstruction trees in $\mathcal{F}_9$. For $T(a_1,\dots,a_s)$, vertices are ordered with the root first followed by each arm outward. For $H(1,1;d;1,2)$, vertices are ordered along the central path $0,\dots,d$, followed by the two leaves at~$0$, the leaf at~$d$, and the length-$2$ arm at~$d$.}\label{tab:obs}
+\small
+\begin{tabular}{@{}l l r r l@{}}
+\toprule
+Tree $H$ & Integer test vector $v_H$ & $v_H^T A v_H$ & $v_H^T v_H$ & Lower bound \\
+\midrule
+$K_{1,5}$       & $(10,4,4,4,4,4)$ & $400$ & $180$ & $> 201/100$ \\
+$T(1,1,1,2)$    & $(10,5,5,5,6,3)$ & $456$ & $220$ & $> 201/100$ \\
+$T(2,2,3)$      & $(10,7,3,7,3,7,5,2)$ & $594$ & $294$ & $> 201/100$ \\
+$T(1,3,4)$      & $(10,5,7,5,2,8,6,4,2)$ & $650$ & $323$ & $> 201/100$ \\
+$T(1,2,6)$      & $(200,100,133,66,169,139,110,82,54,27)$ & $285730$ & $142396$ & $> 305/152$ \\
+$H(1,1;1;1,2)$  & $(9,10,5,5,5,6,3)$ & $616$ & $301$ & $> 201/100$ \\
+$H(1,1;2;1,2)$  & $(9,9,10,4,4,5,6,3)$ & $742$ & $364$ & $> 201/100$ \\
+$H(1,1;3;1,2)$  & $(8,8,9,10,4,4,5,6,3)$ & $836$ & $411$ & $> 201/100$ \\
+$H(1,1;4;1,2)$  & $(7,7,8,9,10,4,4,5,6,3)$ & $902$ & $445$ & $> 201/100$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Comparison of the Four Infinite Smith Families}\label{sec:smith}
+
+The eigenvalues of $P_n$, $D_n$, $C_n$, and $\widetilde{D}_n$ are classical and explicit (see e.g.~\cite{BrouwerHaemers2012}):
+\begin{align*}
+  \operatorname{Spec}(P_n) &= \left\{ 2\cos\frac{j\pi}{n+1} : 1 \le j \le n \right\}, \\
+  \operatorname{Spec}(D_n) &= \{0\} \cup \left\{ 2\cos\frac{(2j-1)\pi}{2n-2} : 1 \le j \le n-1 \right\}, \\
+  \operatorname{Spec}(C_n) &= \left\{ 2\cos\frac{2j\pi}{n} : 0 \le j \le n-1 \right\}, \\
+  \operatorname{Spec}(\widetilde{D}_n) &= \{2, -2, 0, 0\} \cup \left\{ 2\cos\frac{j\pi}{n-3} : 1 \le j \le n-4 \right\}.
+\end{align*}
+Consequently, whenever $n \ge 2k$, the $k$ largest singular values are strictly positive and ordered as follows:
+\begin{itemize}
+  \item $\sigma_j(P_n) = 2\cos\frac{\lceil j/2 \rceil \pi}{n+1}$ for $1 \le j \le k$;
+  \item $\sigma_j(D_n) = 2\cos\frac{(2\lceil j/2 \rceil - 1)\pi}{2n-2}$ for $1 \le j \le k$;
+  \item $\sigma_1(\widetilde{D}_n) = \sigma_2(\widetilde{D}_n) = 2$ and $\sigma_j(\widetilde{D}_n) = 2\cos\frac{(\lceil j/2 \rceil - 1)\pi}{n-3}$ for $3 \le j \le k$;
+  \item if $n$ is odd, $\sigma_1(C_n) = 2$ and $\sigma_j(C_n) = 2\cos\frac{\lfloor j/2 \rfloor \pi}{n}$ for $2 \le j \le k$ (since $2\cos\frac{2\pi(m+1-r)}{2m+1} = -2\cos\frac{(2r-1)\pi}{n}$ and $2\cos\frac{2\pi r}{n}$ interleave to produce $2\cos\frac{r\pi}{n}$ each with multiplicity~$2$ for $1 \le r \le (n-1)/2$);
+  \item if $n$ is even, $\sigma_1(C_n) = \sigma_2(C_n) = 2$ and $\sigma_j(C_n) = 2\cos\frac{2\lceil (j-2)/4 \rceil \pi}{n}$ for $3 \le j \le k$ (each $2\cos\frac{2r\pi}{n}$ for $1 \le r < n/4$ has multiplicity~$4$, arising from $\pm 2\cos\frac{2r\pi}{n}$ each occurring twice).
+\end{itemize}
+
+\begin{lemma}[Term-by-term dominance of $D_n$ and $\widetilde{D}_n$ over $P_n$]\label{lem:dn-dtilde}
+For every $k \ge 2$ and every $n \ge 2k + 2$, we have $\sigma_j(D_n) > \sigma_j(P_n)$ and $\sigma_j(\widetilde{D}_n) > \sigma_j(P_n)$ for all $1 \le j \le k$. In particular, $\kf{D_n}{k} > \kf{P_n}{k}$ and $\kf{\widetilde{D}_n}{k} > \kf{P_n}{k}$.
+\end{lemma}
+
+\begin{proof}
+For $D_n$ and $1 \le j \le k$, set $r := \lceil j/2 \rceil \le (k+1)/2$. Then $4r - 1 \le 2k + 1 < n$, which is equivalent to $(2r-1)(n+1) < r(2n-2)$, and $2r < n+1$. Thus $0 < \frac{(2r-1)\pi}{2n-2} < \frac{r\pi}{n+1} < \frac{\pi}{2}$, and strict monotonicity of $\cos$ on $[0, \pi/2]$ gives $\sigma_j(D_n) > \sigma_j(P_n)$.
+
+For $\widetilde{D}_n$, $\sigma_1(\widetilde{D}_n) = \sigma_2(\widetilde{D}_n) = 2 > 2\cos\frac{\pi}{n+1} = \sigma_1(P_n) = \sigma_2(P_n)$. For $3 \le j \le k$, set $r := \lceil j/2 \rceil - 1 \ge 1$; then $2r \le k - 1$, so $4r + 3 \le 2k + 1 < n$, which is equivalent to $r(n+1) < (r+1)(n-3)$, and $2(r+1) < n+1$. Hence $0 < \frac{r\pi}{n-3} < \frac{(r+1)\pi}{n+1} < \frac{\pi}{2}$, giving $\sigma_j(\widetilde{D}_n) > \sigma_j(P_n)$.
+\end{proof}
+
+For $C_n$, term-by-term dominance fails when $n$ is even (indeed $\kf{C_4}{4} = 4 < 4.472 < \kf{P_4}{4}$ and $\kf{C_6}{4} = 6 < 6.097 < \kf{P_6}{4}$), so we compare the total sums via the elementary bounds
+\begin{equation}\label{eq:cos-bounds}
+  2 - \theta^2 \le 2\cos\theta \le 2 - \theta^2 + \frac{\theta^4}{12}
+  \qquad (\theta \in \R).
+\end{equation}
+Define the integer index sums
+\begin{align*}
+  S_P(k) &:= \sum_{j=1}^k \lceil j/2 \rceil^2, &
+  Q_P(k) &:= \sum_{j=1}^k \lceil j/2 \rceil^4, \\
+  S_{C,\mathrm{odd}}(k) &:= \sum_{j=2}^k \lfloor j/2 \rfloor^2, &
+  S_{C,\mathrm{even}}(k) &:= \sum_{j=3}^k \bigl(2\lceil (j-2)/4 \rceil\bigr)^2.
+\end{align*}
+
+\begin{lemma}[Exact index sums and dominance of $C_n$ over $P_n$]\label{lem:cn}
+For every integer $k \ge 2$:
+\begin{enumerate}
+  \item[\emph{(a)}] $S_P(k) = \frac{k(k+1)(k+2)}{12}$ if $k$ is even and $S_P(k) = \frac{(k+1)(k^2+2k+3)}{12}$ if $k$ is odd; in all cases $S_P(k) \le \frac{k^3 + 3k^2 + 5k + 3}{12}$, $S_P(k) \le \frac{k(k+1)(k+3)}{12} \le \frac{k^3}{4}$, and $Q_P(k) \le \frac{k^5}{2}$.
+  \item[\emph{(b)}] $S_P(k) - S_{C,\mathrm{odd}}(k) = \lceil k/2 \rceil^2 \ge \frac{k^2}{4}$ and $S_P(k) - S_{C,\mathrm{even}}(k) \ge \frac{k^2}{8}$.
+  \item[\emph{(c)}] For every integer $n \ge 6k^2$ (whether $n$ is even or odd), $\kf{C_n}{k} > \kf{P_n}{k}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(a) follows immediately by summing $2\sum_{r=1}^m r^2 = \frac{m(m+1)(2m+1)}{3}$ (adding $(m+1)^2$ when $k = 2m+1$). Note $(k+1)(k^2+2k+3) = k^3 + 3k^2 + 5k + 3 > k(k+1)(k+2)$, so $12 S_P(k) \le k^3 + 3k^2 + 5k + 3$ for all $k$. Moreover, $k^3 + 3k^2 + 5k + 3 \le k(k+1)(k+3)$ for $k \ge 3$ and $S_P(2) = 2 < 2.5$; also $k(k+1)(k+3) \le 3k^3$ for $k \ge 3$ and $S_P(2) = 2 = 2^3/4$, giving $S_P(k) \le k^3/4$. For $Q_P(k)$, each of the $k$ terms is at most $\lceil k/2 \rceil^4 \le ((k+1)/2)^4$; for $k \ge 3$, $((k+1)/2)^4 \le (2k/3)^4 = \frac{16}{81} k^4 < \frac{1}{2} k^4$, and for $k = 2$, $Q_P(2) = 2 < 16 = 2^5/2$.
+
+For part~(b), the telescoping difference $S_P(k) - S_{C,\mathrm{odd}}(k) = \lceil k/2 \rceil^2 \ge k^2/4$ is immediate. For $S_{C,\mathrm{even}}(k)$, group indices into blocks of four:
+\begin{itemize}
+  \item For $k \in \{2, 3, 4\}$, direct evaluation gives $S_P(k) - S_{C,\mathrm{even}}(k) = 2 \ge k^2/8$.
+  \item For $k = 4q + 2$ ($q \ge 1$), the first two terms give $S_P(2) - S_{C,\mathrm{even}}(2) = 2$, and each block $j \in \{4s-1, 4s, 4s+1, 4s+2\}$ ($1 \le s \le q$) contributes $2(2s)^2 + 2(2s+1)^2 - 4(2s)^2 = 8s + 2$. Hence
+  \[
+    S_P(4q+2) - S_{C,\mathrm{even}}(4q+2) = 2 + \sum_{s=1}^q (8s + 2) = 4q^2 + 6q + 2.
+  \]
+  \item Adding $j = 4q+3$ and $j = 4q+4$ changes both $S_P$ and $S_{C,\mathrm{even}}$ by $(2q+2)^2$ each, so the difference remains $4q^2 + 6q + 2 = (2q+1)(2q+2) \ge 2(q+1)^2 = \frac{(4q+4)^2}{8} \ge \frac{k^2}{8}$ for $k \in \{4q+2, 4q+3, 4q+4\}$.
+  \item At $k = 4q + 5$, the new term adds $(2q+3)^2 - (2q+2)^2 = 4q + 5$, giving $4q^2 + 10q + 7 > \frac{(4q+5)^2}{8}$.
+\end{itemize}
+Thus $S_P(k) - S_{C,\mathrm{even}}(k) \ge k^2/8$ for all $k \ge 2$.
+
+For part~(c), let $n \ge 6k^2$ (note $n \ge 24 > 2k$) and let $S_C \in \{S_{C,\mathrm{odd}}(k), S_{C,\mathrm{even}}(k)\}$ according to the parity of $n$. Applying \eqref{eq:cos-bounds} to each singular value gives
+\[
+  \kf{C_n}{k} - \kf{P_n}{k}
+  \ge \pi^2 \left(\frac{S_P(k)}{(n+1)^2} - \frac{S_C}{n^2}\right) - \frac{\pi^4 Q_P(k)}{12(n+1)^4}.
+\]
+Using part~(a), part~(b), $S_C \le S_P(k) \le k^3/4$, $2n + 1 \le 3n$, and $n \ge 6k^2 \ge 12k$ (since $k \ge 2$),
+\[
+  (S_P(k) - S_C) n^2 - (2n+1) S_C
+  \ge \frac{k^2}{8} n^2 - \frac{3k^3}{4} n
+  = n k^2 \left(\frac{n}{8} - \frac{3k}{4}\right)
+  \ge \frac{k^2}{16} n^2.
+\]
+Hence $\frac{S_P(k)}{(n+1)^2} - \frac{S_C}{n^2} \ge \frac{k^2}{16(n+1)^2}$. Meanwhile, using $\pi^2 < 10$ and $Q_P(k) \le k^5/2$,
+\[
+  \frac{\pi^2 Q_P(k)}{12(n+1)^4} < \frac{10 \cdot (k^5/2)}{12(n+1)^4} = \frac{5k^5}{12(n+1)^4}.
+\]
+Since $(n+1)^2 > n^2 \ge 36 k^4 > \frac{20}{3} k^3$, we have $\frac{5k^5}{12(n+1)^4} < \frac{k^2}{16(n+1)^2}$, and therefore $\kf{C_n}{k} > \kf{P_n}{k}$.
+\end{proof}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:p334}}{Theorem 1.1} (Problem 3.34)}\label{sec:p334}
+
+We first record two short, self-contained lemmas.
+
+\begin{lemma}[Singular value interlacing for principal submatrices]\label{lem:interlacing}
+If $H$ is an induced subgraph of a graph $G$, then $\sigma_j(G) \ge \sigma_j(H)$ for all $1 \le j \le |V(H)|$.
+\end{lemma}
+
+\begin{proof}
+Identify $\R^{V(H)}$ with the coordinate subspace of $\R^{V(G)}$ supported on $V(H)$, and let $\Pi : \R^{V(G)} \to \R^{V(H)}$ be the orthogonal projection. Because $H$ is induced, $A(H) x = \Pi A(G) x$ for every $x \in \R^{V(H)}$, so $\|A(G) x\|_2 \ge \|\Pi A(G) x\|_2 = \|A(H) x\|_2$. By the Courant and Fischer minimax characterization of singular values,
+\[
+  \sigma_j(G)
+  = \max_{\substack{W \subseteq \R^{V(G)} \\ \dim W = j}} \min_{\substack{x \in W \\ \|x\|_2 = 1}} \|A(G) x\|_2
+  \ge \max_{\substack{W \subseteq \R^{V(H)} \\ \dim W = j}} \min_{\substack{x \in W \\ \|x\|_2 = 1}} \|A(H) x\|_2
+  = \sigma_j(H). \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Elementary Moore diameter bound]\label{lem:moore}
+Let $G$ be a connected graph of order $n$ with maximum degree $\Delta \ge 3$ and diameter $D \ge 1$. Then
+\[
+  n \le 1 + \Delta \sum_{i=0}^{D-1} (\Delta - 1)^i \le (\Delta + 1)^D.
+\]
+\end{lemma}
+
+\begin{proof}
+Breadth-first search from any vertex places at most~$1$ vertex at distance~$0$ and at most $\Delta(\Delta-1)^{i-1}$ vertices at distance $i \ge 1$, giving $n \le M(\Delta, D) := 1 + \Delta \sum_{i=0}^{D-1}(\Delta-1)^i$. We verify $M(\Delta, D) \le (\Delta+1)^D$ by induction on $D \ge 1$. For $D = 1$, $M(\Delta, 1) = \Delta + 1$. For $D \ge 1$, notice $M(\Delta, D+1) = (\Delta-1)M(\Delta, D) + 2$, since $M(\Delta, D+1) - (\Delta-1)M(\Delta, D) = 1 + \Delta - (\Delta-1) = 2$. By the induction hypothesis,
+\[
+  M(\Delta, D+1) \le (\Delta-1)(\Delta+1)^D + 2 \le (\Delta-1)(\Delta+1)^D + 2(\Delta+1)^D = (\Delta+1)^{D+1}. \qedhere
+\]
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:p334}]
+\textbf{Part (a).} Fix $k \ge 2$ and $n \ge N_0(k) = (4k^2)^{D_0(k)} + 1$, where $D_0(k) = \lfloor 8\sqrt{k(k+1)(k+3)} \rfloor - 1$. Observe that $D_0(k) \ge \lfloor 8\sqrt{30} \rfloor - 1 = 42$, so $n \ge 16^{42} + 1 > \max(10, 6k^2, 2k+2)$ for all $k \ge 2$. Let $G$ be a connected graph of order $n$ with $G \not\cong P_n$. We consider three exhaustive cases.
+
+\emph{Case 1: $\lambda_1(G) \ge 2k$.} Since every singular value of $P_n$ is strictly less than~$2$, we have $\kf{P_n}{k} < 2k \le \lambda_1(G) = \sigma_1(G) \le \kf{G}{k}$.
+
+\emph{Case 2: $G \in \{D_n, C_n, \widetilde{D}_n\}$.} Since $n \ge \max(6k^2, 2k+2)$, Lemmas~\ref{lem:dn-dtilde} and~\ref{lem:cn}(c) give $\kf{G}{k} > \kf{P_n}{k}$.
+
+\emph{Case 3: $G \notin \{P_n, D_n, C_n, \widetilde{D}_n\}$ and $\lambda_1(G) < 2k$.} Since $G$ is connected and $G \notin \{P_n, C_n\}$, its maximum degree satisfies $\Delta := \Delta(G) \ge 3$. Moreover, $K_{1,\Delta} \subseteq G$ implies $\sqrt{\Delta} = \lambda_1(K_{1,\Delta}) \le \lambda_1(G) < 2k$, so $\Delta \le 4k^2 - 1$ and $\Delta + 1 \le 4k^2$. Let $D := \diam(G) \ge 1$. By Lemma~\ref{lem:moore},
+\[
+  (4k^2)^{D_0(k)} < n \le (\Delta + 1)^D \le (4k^2)^D,
+\]
+whence $D \ge D_0(k) + 1 = \lfloor 8\sqrt{k(k+1)(k+3)} \rfloor$. Therefore
+\[
+  D + 2 > 8\sqrt{k(k+1)(k+3)} + 1 > 8\sqrt{k(k+1)(k+3)} > 8k > k + 1.
+\]
+Choose two vertices $u, v \in V(G)$ with $\dist_G(u, v) = D$ and let $Q$ be a shortest path from $u$ to $v$. Because $Q$ is a shortest path, it has no chords in $G$, so $Q \cong P_{D+1}$ is an induced subgraph of $G$ of order $D + 1 > k$. By Lemma~\ref{lem:interlacing} and \eqref{eq:cos-bounds} (noting $\lceil k/2 \rceil < (D+2)/2$),
+\[
+  \sigma_j(G) \ge \sigma_j(P_{D+1}) = 2\cos\frac{\lceil j/2 \rceil \pi}{D+2} \ge 2 - \frac{\lceil j/2 \rceil^2 \pi^2}{(D+2)^2}
+  \qquad (1 \le j \le k).
+\]
+Now apply Theorem~\ref{thm:gap} (valid since $n \ge 10$):
+\begin{itemize}
+  \item If $G$ is bipartite, then $\sigma_1(G) = \sigma_2(G) = \lambda_1(G) \ge \tau_{10} > 2 + \frac{1}{152}$, so $\sigma_1(G) + \sigma_2(G) > 4 + \frac{1}{76}$, and summing the interlacing lower bound over $3 \le j \le k$ gives
+  \[
+    \kf{G}{k} > 2k + \frac{1}{76} - \frac{\pi^2(S_P(k) - 2)}{(D+2)^2} > 2k + \frac{1}{76} - \frac{\pi^2 S_P(k)}{(D+2)^2}.
+  \]
+  \item If $G$ is non-bipartite, then $G$ contains an odd cycle and $G \not\cong C_n$, so Theorem~\ref{thm:gap}(a) yields $\sigma_1(G) = \lambda_1(G) > \beta_0 > 2 + \frac{1}{18} > 2 + \frac{1}{76}$. Summing the interlacing lower bound over $2 \le j \le k$ again gives
+  \[
+    \kf{G}{k} > 2k + \frac{1}{76} - \frac{\pi^2(S_P(k) - 1)}{(D+2)^2} > 2k + \frac{1}{76} - \frac{\pi^2 S_P(k)}{(D+2)^2}.
+  \]
+\end{itemize}
+In both subcases, using $\pi^2 < 10$, Lemma~\ref{lem:cn}(a) ($S_P(k) \le \frac{k(k+1)(k+3)}{12}$), and $(D+2)^2 > 64 k(k+1)(k+3)$, we obtain
+\[
+  \frac{\pi^2 S_P(k)}{(D+2)^2} < \frac{10 \cdot k(k+1)(k+3)}{12 \cdot 64 k(k+1)(k+3)} = \frac{5}{384} < \frac{1}{76},
+\]
+since $5 \cdot 76 = 380 < 384$. Consequently $\kf{G}{k} > 2k > \kf{P_n}{k}$, completing part~(a).
+
+\medskip
+\noindent\textbf{Part (b).} Let $k = 2$ and $n \ge 2$, and let $G$ be any connected graph of order $n$. Since $G$ has at least one edge and $\Tr(A(G)) = 0$, we have $\lambda_1(G) > 0 > \lambda_n(G)$, so $\lambda_1(G)$ and $\lambda_n(G)$ are distinct eigenvalues of $A(G)$. Hence their moduli appear as two distinct entries in the multiset of singular values of $A(G)$, giving
+\[
+  \kf{G}{2} = \sigma_1(G) + \sigma_2(G) \ge |\lambda_1(G)| + |\lambda_n(G)| = \lambda_1(G) - \lambda_n(G) = S(G),
+\]
+where $S(G)$ is the spectral spread of $G$. By the theorem of Gregory, Hershkowitz, and Kirkland~\cite{GHK2001}, among all connected graphs of order $n \ge 2$, the path $P_n$ uniquely minimizes the spread: $S(G) \ge S(P_n) = 4\cos\frac{\pi}{n+1} = \kf{P_n}{2}$, with equality if and only if $G \cong P_n$.
+
+\medskip
+\noindent\textbf{Part (c).} For any $k \ge 3$ and $n \ge k$, the star $S_n = K_{1,n-1}$ has nonzero singular value $\sqrt{n-1}$ with multiplicity~$2$, so $\kf{S_n}{k} = 2\sqrt{n-1}$. Whenever $n \ge k^2 + 1$, we have $\kf{S_n}{k} = 2\sqrt{n-1} \ge 2k > \kf{P_n}{k}$.
+
+For $k = 3$, $S_3 \cong P_3$ gives equality at $n = 3$. For $n \in \{4, 5, 6, 7\}$, $\kf{S_n}{3} < \kf{P_n}{3}$ (for example, at $n = 7$, $\kf{P_7}{3} = 4\cos\frac{\pi}{8} + 2\cos\frac{\pi}{4} = 2\sqrt{2+\sqrt{2}} + \sqrt{2} > 2\sqrt{6} = \kf{S_7}{3}$, which reduces by squaring twice to $16\sqrt{6} > 25$, i.e.\ $1536 > 625$; all four values $n \in \{4, 5, 6, 7\}$ are certified in exact rational arithmetic in Section~\ref{sec:verify}). Conversely, at $n = 8$, exact rational cosine intervals certify $\kf{P_8}{3}^2 < 28 = \kf{S_8}{3}^2$; at $n = 9$, $\kf{P_9}{3} < 4 + 2\cos\frac{\pi}{5} = 4 + \frac{1+\sqrt{5}}{2} < 5.62 < 5.65 < 4\sqrt{2} = \kf{S_9}{3}$ (since $5 < 2.24^2$ and $5.65^2 < 32$); and for all $n \ge 10 = 3^2 + 1$, $\kf{S_n}{3} \ge 6 > \kf{P_n}{3}$.
+
+Now fix $k \ge 4$. We verify $\kf{S_n}{k} < \kf{P_n}{k}$ on the entire range $k \le n \le k^2 - 1$ in two ranges:
+\begin{enumerate}
+  \item \emph{Range $2k \le n \le k^2 - 1$.} For every $1 \le n \le k^2$, squaring shows
+  \[
+    \left(2k - \frac{k^2 - n + 1}{k}\right)^2 = 4(n-1) + \frac{(k^2 - n + 1)^2}{k^2} > 4(n-1),
+  \]
+  and $2k - \frac{k^2 - n + 1}{k} = \frac{k^2 + n - 1}{k} > 0$, whence $\kf{S_n}{k} = 2\sqrt{n-1} < 2k - \frac{k^2 - n + 1}{k}$. On the other hand, since $n \ge 2k$, \eqref{eq:cos-bounds} gives $\kf{P_n}{k} \ge 2k - \frac{\pi^2 S_P(k)}{(n+1)^2}$. Thus $\kf{S_n}{k} < \kf{P_n}{k}$ holds whenever
+  \[
+    h_k(n) := (n+1)^2 (k^2 - n + 1) > \pi^2 k S_P(k).
+  \]
+  Since $h_k'(n) = (n+1)(2k^2 - 3n + 1)$, the cubic $h_k$ increases strictly on $[0, \frac{2k^2+1}{3}]$ and decreases strictly on $[\frac{2k^2+1}{3}, \infty)$, so its minimum on $[2k, k^2 - 1]$ occurs at an endpoint $n = 2k$ or $n = k^2 - 1$. Using $\pi^2 < \frac{987}{100}$ and Lemma~\ref{lem:cn}(a) ($12 S_P(k) \le k^3 + 3k^2 + 5k + 3$), at $n = k^2 - 1$ we have $h_k(k^2 - 1) = 2k^4$, and for $k = t + 4$ ($t \ge 0$),
+  \begin{align*}
+    2400 k^4 &- 987 k(k^3 + 3k^2 + 5k + 3) \\
+    &= 81420 + 177159 t + 95181 t^2 + 19647 t^3 + 1413 t^4 > 0,
+  \end{align*}
+  proving $h_k(k^2 - 1) > \pi^2 k S_P(k)$ for all $k \ge 4$. At $n = 2k$, for $k \ge 5$ we have $(2k+1)(k-1) = 2k^2 - k - 1 > \sqrt{2} k^2$ (since $(2k^2 - k - 1)^2 - 2k^4 = 2k^4 - 4k^3 - 3k^2 + 2k + 1 > 0$ for $k \ge 5$), so $h_k(2k) = (2k+1)^2(k-1)^2 > 2k^4 = h_k(k^2-1) > \pi^2 k S_P(k)$; and at $k = 4$, $h_4(8) = 729 > 394.8 = \frac{987}{100} \cdot 4 \cdot S_P(4)$. Hence $\kf{S_n}{k} < \kf{P_n}{k}$ for all $k \ge 4$ and all $2k \le n \le k^2 - 1$.
+
+  \item \emph{Range $k \le n \le 2k - 1$.} By Lemma~\ref{lem:interlacing}, $\kf{P_n}{k} \ge \kf{P_k}{k}$. By concavity of $\cos$ on $[0, \pi/2]$, $\cos x \ge 1 - \frac{2}{\pi} x$ for $x \in [0, \pi/2]$. Writing $m := \lfloor k/2 \rfloor$,
+  \[
+    \kf{P_k}{k} = 4\sum_{r=1}^m \cos\frac{r\pi}{k+1}
+    \ge 4\sum_{r=1}^m \left(1 - \frac{2r}{k+1}\right)
+    = 4m - \frac{4m(m+1)}{k+1} \ge k - 1,
+  \]
+  with exact equality to $k - 1$ for odd $k$ and $\frac{k^2}{k+1} > k - 1$ for even $k$. For $k \ge 10$, $(k-1)^2 > 8(k-1) = 4(2k-2)$, so $\kf{P_n}{k} \ge k - 1 > 2\sqrt{2k-2} \ge 2\sqrt{n-1} = \kf{S_n}{k}$ for all $k \le n \le 2k - 1$. The remaining $39$ finite pairs $(k, n)$ with $4 \le k \le 9$ and $k \le n \le 2k - 1$ are certified strictly by exact zero-float rational cosine intervals in Section~\ref{sec:verify}.
+\end{enumerate}
+
+Finally, consider $n = k^2$ ($k \ge 4$). For $k \ge 14$, we need $h_k(k^2) = (k^2 + 1)^2 > \pi^2 k S_P(k)$, which by $\pi^2 < \frac{987}{100}$ is implied by $1200(k^2+1)^2 > 987 k (12 S_P(k))$:
+\begin{itemize}
+  \item at $k = 14$, $S_P(14) = 280$ and $987 \cdot 14 \cdot 280 = 3{,}869{,}040 < 3{,}880{,}900 = 100 \cdot 197^2$;
+  \item at $k = 15$, $S_P(15) = 344$ and $987 \cdot 15 \cdot 344 = 5{,}092{,}920 < 5{,}107{,}600 = 100 \cdot 226^2$;
+  \item for all $k = t + 16 \ge 16$ ($t \ge 0$),
+  \begin{align*}
+    1200(k^2 + 1)^2 &- 987 k(k^3 + 3k^2 + 5k + 3) \\
+    &= 1135776 + 1131663 t + 182505 t^2 + 10671 t^3 + 213 t^4 > 0.
+  \end{align*}
+\end{itemize}
+Thus $\kf{S_{k^2}}{k} < \kf{P_{k^2}}{k}$ for every $k \ge 14$. Conversely, for each $4 \le k \le 13$, exact zero-float rational cosine upper bounds certify $\kf{P_{k^2}}{k}^2 < 4(k^2 - 1) = \kf{S_{k^2}}{k}^2$, hence $\kf{S_{k^2}}{k} > \kf{P_{k^2}}{k}$.
+\end{proof}
+
+\begin{remark}[Threshold gap]
+Theorem~\ref{thm:p334} establishes $n_*(k) + 1 \le N_0^{\mathrm{opt}}(k) \le (4k^2)^{D_0(k)} + 1$, where $N_0^{\mathrm{opt}}(k)$ is the smallest valid threshold for Problem~3.34. The exponential-in-$k^{3/2}$ upper bound arises directly from the Moore diameter bound in Lemma~\ref{lem:moore} for graphs with $\Delta \le 4k^2 - 1$. Determining whether $N_0^{\mathrm{opt}}(k)$ grows polynomially in $k$ (for instance as $\Theta(k^2)$) remains an interesting open question.
+\end{remark}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:p335}}{Theorem 1.2} (Problem 3.35)}\label{sec:p335}
+
+\subsection{Universal upper bound and equality classification}
+
+We first include a short self-contained proof of the classical rank-matching identity for trees, which we use for the $k = 3$ equality classification.
+
+\begin{lemma}[Rank of a tree]\label{lem:tree-rank}
+For every forest $F$, $\rank(A(F)) = 2\nu(F)$, where $\nu(F)$ is the size of a maximum matching in $F$.
+\end{lemma}
+
+\begin{proof}
+We induct on the number of edges of $F$. If $F$ has no edges, both sides are~$0$. Otherwise, $F$ has a leaf $u$ adjacent to a unique neighbor $v$. In $A(F)$, row $u$ and column $u$ have a single nonzero entry $1$ at $(u, v)$ and $(v, u)$, respectively. Using $(u, v)$ as a pivot eliminates all other entries in column $v$, and using $(v, u)$ eliminates all other entries in row $v$, leaving a block-diagonal matrix $\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \oplus A(F - \{u, v\})$. Hence $\rank(A(F)) = 2 + \rank(A(F - \{u, v\}))$. On the other hand, some maximum matching of $F$ contains the leaf edge $uv$ (if a maximum matching uses another edge $vw$ incident to $v$, replacing $vw$ with $uv$ preserves its size), so $\nu(F) = 1 + \nu(F - \{u, v\})$. The induction hypothesis completes the proof.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:p335}(a) and (b)]
+\textbf{Part (a).} Let $G$ be any bipartite graph with $m \ge 1$ edges and order $n$. Because $G$ is bipartite, its spectrum is symmetric about~$0$, so its singular values come in equal pairs: $\sigma_{2j-1}(G) = \sigma_{2j}(G) =: s_j \ge 0$ for $1 \le j \le r := \lfloor n/2 \rfloor$ (with $\sigma_n(G) = 0$ if $n$ is odd). Since $\sum_{i=1}^n \sigma_i(G)^2 = \Tr(A(G)^2) = 2m$, we have
+\begin{equation}\label{eq:bip-energy}
+  \sum_{j=1}^r s_j^2 = m.
+\end{equation}
+\begin{itemize}
+  \item If $k = 2p$ is even, set $q := \min(p, r)$. By Cauchy and Schwarz and \eqref{eq:bip-energy},
+  \[
+    \kf{G}{2p} = \sum_{j=1}^q 2 s_j \le \sqrt{4q \sum_{j=1}^q s_j^2} \le \sqrt{4p\,m} = \sqrt{2k\,m}.
+  \]
+  \item If $k = 2p + 1$ is odd: if $r \le p$, then $\kf{G}{2p+1} = \sum_{j=1}^r 2 s_j \le \sqrt{4r\,m} \le \sqrt{4p\,m} < \sqrt{(4p+1)m} = \sqrt{(2k-1)m}$. If $r \ge p + 1$, then by Cauchy and Schwarz with weights $(2, \dots, 2, 1)$ (sum of squares $4p + 1 = 2k - 1$) and \eqref{eq:bip-energy},
+  \[
+    \kf{G}{2p+1} = \sum_{j=1}^p 2 s_j + s_{p+1} \le \sqrt{(4p + 1)\sum_{j=1}^{p+1} s_j^2} \le \sqrt{(2k-1)m}.
+  \]
+\end{itemize}
+Taking $G = T \in \mathcal{T}_n$ gives $m = n - 1$ and $\kf{T}{k} \le \sqrt{c_k(n-1)}$.
+
+\medskip
+\noindent\textbf{Part (b).} Let $T \in \mathcal{T}_n$ ($n \ge 2$) attain $\kf{T}{k} = \sqrt{c_k(n-1)}$.
+\begin{itemize}
+  \item \emph{Case $k \in \{1, 2\}$.} Equality requires $s_1^2 = n - 1$ and $s_j = 0$ for all $j \ge 2$, i.e.\ $\rank(A(T)) = 2$. By Lemma~\ref{lem:tree-rank}, $\nu(T) = 1$, which for a tree holds if and only if $T \cong S_n$. Conversely, $\kf{S_n}{1} = \sqrt{n-1}$ and $\kf{S_n}{2} = 2\sqrt{n-1}$.
+
+  \item \emph{Case $k \ge 4$.} Write $p := \lfloor k/2 \rfloor \ge 2$ and $r := \lfloor n/2 \rfloor$. If $k = 2p$ and $r < p$, then part~(a) gives $\kf{T}{2p} \le \sqrt{4r(n-1)} < \sqrt{4p(n-1)} = \sqrt{2k(n-1)}$ strictly. Similarly, if $k = 2p+1$ and $r \le p$, then $\kf{T}{2p+1} \le \sqrt{4r(n-1)} \le \sqrt{4p(n-1)} < \sqrt{(2k-1)(n-1)}$ strictly. In the remaining regime ($r \ge p$ for even $k$, or $r \ge p+1$ for odd $k$), equality in the Cauchy and Schwarz step of part~(a) requires $s_1 = s_2 > 0$, hence $\lambda_1(T) = \lambda_2(T)$. However, $T$ is connected, so $A(T)$ is irreducible and nonnegative; by the Perron and Frobenius theorem, $\lambda_1(T)$ is a simple eigenvalue, contradicting $\lambda_1(T) = \lambda_2(T)$. Thus strict inequality holds for all $k \ge 4$ and all $T \in \mathcal{T}_n$.
+
+  \item \emph{Case $k = 3$.} Equality in $2s_1 + s_2 \le \sqrt{5(s_1^2 + s_2^2)} \le \sqrt{5(n-1)}$ holds if and only if $s_1 = 2 s_2 > 0$ and $s_j = 0$ for all $j \ge 3$, i.e.\ $\rank(A(T)) = 4$ and $\mu_1 / \mu_2 = 4$, where $\mu_1 := s_1^2 > \mu_2 := s_2^2 > 0$ satisfy $\mu_1 + \mu_2 = n - 1$. Equivalently,
+  \begin{equation}\label{eq:k3-ratio}
+    25 \mu_1 \mu_2 = 4(\mu_1 + \mu_2)^2.
+  \end{equation}
+  By Lemma~\ref{lem:tree-rank}, $\rank(A(T)) = 4$ is equivalent to $\nu(T) = 2$. Every tree with $\nu(T) = 2$ has diameter~$3$ or~$4$ (a path of length~$5$ has matching number~$3$, and diameter~$\le 2$ has $\nu(T) \le 1$). Let $P$ be a longest path in $T$:
+  \begin{itemize}
+    \item If $\diam(T) = 3$, then $P$ has $4$ vertices $v_0 v_1 v_2 v_3$. No vertex outside $P$ can attach to $v_0$ or $v_3$ (by maximality of $\diam(T) = 3$), and no neighbor of $v_1$ or $v_2$ outside $P$ can have another neighbor (else $\diam(T) \ge 4$). Hence every vertex outside $P$ is a leaf adjacent to $v_1$ or $v_2$, so $T$ is a double star $D(d_1, d_2)$ ($d_1, d_2 \ge 1$, where $v_1$ has $d_1$ leaves and $v_2$ has $d_2$ leaves). A direct block expansion gives the characteristic polynomial $\det(xI - A(D(d_1, d_2))) = x^{n-4}(x^4 - (d_1 + d_2 + 1)x^2 + d_1 d_2)$, so $\mu_1 + \mu_2 = d_1 + d_2 + 1$ and $\mu_1 \mu_2 = d_1 d_2$. Condition \eqref{eq:k3-ratio} becomes $25 d_1 d_2 = 4(d_1 + d_2 + 1)^2$. Setting $u := 4d_1 - d_2$ and $v := 4d_2 - d_1$, this rewrites identically as
+    \[
+      (3u - 8)(3v - 8) = 100.
+    \]
+    Hence $|3u - 8| \le 100$ and $|3v - 8| \le 100$, so $u, v \le 36$, giving $15 d_1 = 4u + v \le 180$ and $15 d_2 = u + 4v \le 180$, i.e.\ $1 \le d_1, d_2 \le 12$. Checking all integer divisor pairs of $100$ (with $a \equiv b \equiv 1 \pmod{3}$ and $4u + v \equiv u + 4v \equiv 0 \pmod{15}$) leaves the unique solution $(3u-8, 3v-8) = (10, 10)$, giving $u = v = 6$ and $d_1 = d_2 = 2$. For $D(2,2)$ ($n = 6$), $\det(xI_6 - A(D(2,2))) = x^2(x^2 - 4)(x^2 - 1)$, so $s_1 = 2$, $s_2 = 1$, and $\kf{D(2,2)}{3} = 2 + 2 + 1 = 5 = \sqrt{5(6-1)}$.
+    \item If $\diam(T) = 4$, then $P$ has $5$ vertices $v_0 v_1 v_2 v_3 v_4$. No vertex outside $P$ can attach to $v_0$ or $v_4$, and no neighbor of $v_1$ or $v_3$ outside $P$ can have another neighbor (else $\diam(T) \ge 5$). Moreover, any vertex attached to $v_2$ outside $P$ would yield a matching of size~$3$ together with $v_0 v_1$ and $v_3 v_4$, contradicting $\nu(T) = 2$. Thus every vertex outside $P$ is a leaf adjacent to $v_1$ or $v_3$, so $T$ is the subdivided star $S(2; d_1, d_2)$ ($d_1, d_2 \ge 1$) with $2$ hubs on one bipartition side and Gram matrix $M = \begin{pmatrix} a & 1 \\ 1 & b \end{pmatrix}$, where $a := d_1 + 1 \ge 2$ and $b := d_2 + 1 \ge 2$. Here $\mu_1 + \mu_2 = \Tr(M) = a + b$ and $\mu_1 \mu_2 = \det(M) = ab - 1$, so \eqref{eq:k3-ratio} becomes $25(ab - 1) = 4(a + b)^2$. Setting $x := 4a - b$ and $y := 4b - a$, this rewrites as $xy = 25$. Hence $|x|, |y| \le 25$, giving $15a = 4x + y \le 125$ and $a, b \le 8$. Checking all divisor pairs of $25$ yields no integer solutions with $a, b \ge 1$.
+  \end{itemize}
+\end{itemize}
+This completes the classification of all equality cases.
+\end{proof}
+
+\subsection{Explicit \texorpdfstring{$2$}{2}-subdivided hub paths and the \texorpdfstring{$O_k(n^{-3/2})$}{O\_k(n\^{}(-3/2))} lower bound}
+
+For integers $r \ge 1$ and $d_1, \dots, d_r \ge 0$, define the \emph{$2$-subdivided path of $r$ hubs} $Q(r; d_1, \dots, d_r)$ as the tree obtained from a path $u_1 w_1 u_2 w_2 \dots w_{r-1} u_r$ of $2r - 1$ vertices by attaching $d_i$ private pendant leaves to each hub $u_i$ ($1 \le i \le r$). Its order is $n = 2r - 1 + \sum_{i=1}^r d_i$.
+
+The bipartition of $Q(r; d_1, \dots, d_r)$ places the $r$ hubs $U = \{u_1, \dots, u_r\}$ on one side and the $n - r$ remaining vertices $W$ (the $r - 1$ bridging vertices and $\sum d_i$ leaves) on the other side. Letting $B \in \{0, 1\}^{(n-r) \times r}$ be the biadjacency matrix, the nonzero singular values of $A(Q)$ come in pairs $\pm\sqrt{\mu_1}, \dots, \pm\sqrt{\mu_r}$, where $\mu_1 \ge \dots \ge \mu_r \ge 0$ are the eigenvalues of the $r \times r$ symmetric positive semidefinite Gram matrix
+\begin{equation}\label{eq:gram-Q}
+  M := B^T B = \operatorname{diag}(w_1, \dots, w_r) + A(P_r),
+\end{equation}
+with diagonal hub degrees
+\[
+  w_1 = d_1 + 1, \qquad w_i = d_i + 2 \quad (2 \le i \le r-1), \qquad w_r = d_r + 1
+\]
+(when $r = 1$, $M = [d_1]$ and $Q(1; d_1) = S_{d_1 + 1}$). Crucially, every edge of $Q$ is accounted for in the $r \times r$ Gram matrix with zero wasted edges:
+\[
+  \Tr(M) = \sum_{i=1}^r w_i = n - 1.
+\]
+Conversely, any integer vector $(w_1, \dots, w_r)$ satisfying $w_1 \ge 1$, $w_r \ge 1$, $w_i \ge 2$ for $2 \le i \le r-1$, and $\sum_{i=1}^r w_i = n - 1$ realizes a valid tree $Q(r; d_1, \dots, d_r) \in \mathcal{T}_n$ (when $r = 1$, $w_1 = n - 1 \ge 1$).
+
+We need one elementary square-root inequality.
+
+\begin{lemma}\label{lem:sqrt-lb}
+For every real $t \in \bigl[-\frac{1}{2}, \frac{1}{2}\bigr]$,
+\[
+  \sqrt{1 + t} \ge 1 + \frac{t}{2} - \frac{t^2}{4}.
+\]
+\end{lemma}
+
+\begin{proof}
+For $|t| \le \frac{1}{2}$, we have $1 + \frac{t}{2} - \frac{t^2}{4} \ge 1 - \frac{1}{4} - \frac{1}{16} = \frac{11}{16} > 0$, and the exact polynomial identity
+\[
+  (1 + t) - \left(1 + \frac{t}{2} - \frac{t^2}{4}\right)^2 = \frac{t^2}{16}(4 + 4t - t^2)
+\]
+holds. Since $4 + 4t - t^2 \ge 4 - 2 - \frac{1}{4} = \frac{7}{4} > 0$ on $[-\frac{1}{2}, \frac{1}{2}]$, taking square roots gives the claim.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:p335}(c) and (d)]
+\textbf{Even $k = 2m \ge 2$.} For $k = 2$ ($m = 1$), $Q(1; n-1) = S_n$ attains equality with zero deficit. Suppose $m \ge 2$ and $n \ge 3k + 1 = 6m + 1$. Write $n - 1 = m q + r_0$ with $0 \le r_0 < m$; then $q \ge 6 \ge 2$. Choose hub weights $w_i := q + 1$ for $1 \le i \le r_0$ and $w_i := q$ for $r_0 < i \le m$, which defines a valid tree $Q_n := Q(m; d_1, \dots, d_m) \in \mathcal{T}_n$ with Gram matrix $M$ as in \eqref{eq:gram-Q}.
+
+Let $\bar\mu := \frac{n-1}{m} \ge 6$, and set $\delta_j := \mu_j - \bar\mu$ ($1 \le j \le m$). Then $\sum_{j=1}^m \delta_j = \Tr(M) - m\bar\mu = 0$, and the exact Frobenius variance is
+\[
+  \sum_{j=1}^m \delta_j^2
+  = \|M - \bar\mu I_m\|_F^2
+  = \sum_{i=1}^m (w_i - \bar\mu)^2 + \Tr(A(P_m)^2)
+  = \frac{r_0(m - r_0)}{m} + 2(m - 1).
+\]
+By Gershgorin's disk theorem (since each row of $A(P_m)$ has sum at most~$2$ and $|w_i - \bar\mu| < 1$), every eigenvalue satisfies $|\delta_j| < 1 + 2 = 3$. Hence $t_j := \delta_j / \bar\mu$ satisfies $|t_j| < 3/\bar\mu \le 1/2$, and in particular $\mu_j > \bar\mu / 2 > 0$ for all $j = 1, \dots, m$. Applying Lemma~\ref{lem:sqrt-lb} to each $\sqrt{\mu_j} = \sqrt{\bar\mu}\sqrt{1 + t_j}$ and using $\sum_{j=1}^m t_j = 0$, we obtain
+\begin{align*}
+  \kf{Q_n}{2m}
+  = 2\sum_{j=1}^m \sqrt{\mu_j}
+  &\ge 2\sqrt{\bar\mu}\sum_{j=1}^m \left(1 + \frac{t_j}{2} - \frac{t_j^2}{4}\right) \\
+  &= 2m\sqrt{\bar\mu} - \frac{1}{2\bar\mu^{3/2}} \sum_{j=1}^m \delta_j^2 \\
+  &= \sqrt{2k(n-1)} - \frac{m^{3/2}\bigl(2(m-1) + r_0(m-r_0)/m\bigr)}{2(n-1)^{3/2}}.
+\end{align*}
+Moreover, because $|t_j| < 3/\bar\mu = O_k(n^{-1})$, the standard Taylor expansion $\sqrt{1 + t_j} = 1 + \frac{t_j}{2} - \frac{t_j^2}{8} + O(|t_j|^3)$ replaces the denominator $2$ by $4$ with an error of $O_k(n^{-5/2})$, yielding the stated exact second-order deficit as $n \to \infty$ along a fixed residue class $r_0$.
+
+\medskip
+\noindent\textbf{Odd $k = 2m + 1 \ge 3$.} Suppose $n \ge 10k - 4 = 20m + 6$, and set $r := m + 1$. Define
+\[
+  y_0 := \frac{n - 1}{2k - 1} \ge \frac{10k - 5}{2k - 1} = 5,
+  \qquad
+  x_0 := 4 y_0 = \frac{4(n - 1)}{2k - 1} \ge 20.
+\]
+Set $S := \left\lfloor \frac{8m(n-1) + (2k-1)}{2(2k-1)} \right\rfloor$, the integer nearest to $m x_0 = \frac{4m(n-1)}{2k-1}$, so $|S - m x_0| \le \frac{1}{2}$. Write $S = m q + r_0$ with $0 \le r_0 < m$, and set
+\[
+  w_i := q + \mathbf{1}_{i \le r_0} \quad (1 \le i \le m),
+  \qquad
+  w_{m+1} := (n - 1) - S.
+\]
+Then $\sum_{i=1}^{m+1} w_i = n - 1$, $|w_{m+1} - y_0| = |S - m x_0| \le \frac{1}{2}$ (so $w_{m+1} \ge 5 \ge 1$), and for $1 \le i \le m$,
+\[
+  |w_i - x_0| \le \left|w_i - \frac{S}{m}\right| + \left|\frac{S}{m} - x_0\right| < 1 + \frac{1}{2m} \le \frac{3}{2},
+\]
+so $w_i \ge 19 \ge 2$. Thus $(w_1, \dots, w_{m+1})$ defines a valid tree $Q_n := Q(m+1; d_1, \dots, d_{m+1}) \in \mathcal{T}_n$ with Gram matrix $M = D + A(P_{m+1})$, where $D = \operatorname{diag}(w_1, \dots, w_{m+1})$.
+
+Because $w_i > x_0 - \frac{3}{2} > y_0 + \frac{1}{2} \ge w_{m+1}$ (as $3 y_0 \ge 15 > 2$), the sorted eigenvalues of $D$ are the permutation of $(w_1, \dots, w_m)$ in the first $m$ positions and $w_{m+1}$ in position $m + 1$. Since $\|A(P_{m+1})\|_2 = 2\cos\frac{\pi}{m+2} < 2$, Weyl's inequality gives
+\[
+  |\mu_j - x_0| < \frac{3}{2} + 2 = \frac{7}{2} \quad (1 \le j \le m),
+  \qquad
+  |\mu_{m+1} - y_0| < \frac{1}{2} + 2 = \frac{5}{2}.
+\]
+Set $\delta_j := \mu_j - x_0$ for $1 \le j \le m$ and $\delta_{m+1} := \mu_{m+1} - y_0$. Notice that
+\[
+  \sum_{j=1}^m \delta_j + \delta_{m+1} = \Tr(M) - (m x_0 + y_0) = (n - 1) - (n - 1) = 0,
+\]
+and the relative perturbations satisfy $|\delta_j / x_0| < \frac{7/2}{20} = \frac{7}{40} < \frac{1}{2}$ ($1 \le j \le m$) and $|\delta_{m+1} / y_0| < \frac{5/2}{5} = \frac{1}{2}$, ensuring $\mu_1 \ge \dots \ge \mu_{m+1} > 0$. Applying Lemma~\ref{lem:sqrt-lb} to each square root and using $2\sqrt{y_0} = \sqrt{x_0}$ (so the two linear coefficients $\frac{2}{2\sqrt{x_0}}$ and $\frac{1}{2\sqrt{y_0}}$ are identically equal to $\frac{1}{\sqrt{x_0}}$), the first-order term vanishes identically:
+\begin{align*}
+  \kf{Q_n}{2m+1}
+  &= 2\sum_{j=1}^m \sqrt{x_0 + \delta_j} + \sqrt{y_0 + \delta_{m+1}} \\
+  &\ge \bigl(2m\sqrt{x_0} + \sqrt{y_0}\bigr)
+     + \frac{1}{\sqrt{x_0}}\!\left(\sum_{j=1}^m \delta_j + \delta_{m+1}\right)
+     - \frac{1}{2 x_0^{3/2}}\sum_{j=1}^m \delta_j^2
+     - \frac{1}{4 y_0^{3/2}} \delta_{m+1}^2.
+\end{align*}
+Here $2m\sqrt{x_0} + \sqrt{y_0} = (4m + 1)\sqrt{y_0} = \sqrt{(2k-1)(n-1)}$, the linear sum is~$0$, and since $x_0^{3/2} = 8 y_0^{3/2}$,
+\[
+  \frac{1}{2 x_0^{3/2}}\sum_{j=1}^m \delta_j^2 + \frac{1}{4 y_0^{3/2}}\delta_{m+1}^2
+  < \frac{1}{16 y_0^{3/2}} \cdot m \cdot \frac{49}{4} + \frac{1}{4 y_0^{3/2}} \cdot \frac{25}{4}
+  = \frac{(2k - 1)^{3/2}(49m + 100)}{64(n - 1)^{3/2}}.
+\]
+This proves part~(c).
+
+\medskip
+\noindent\textbf{Part (d).} Combining parts~(a) and~(c) yields $\sqrt{c_k(n-1)} - O_k(n^{-3/2}) \le \max_{T \in \mathcal{T}_n} \kf{T}{k} \le \sqrt{c_k(n-1)}$ for every fixed $k \ge 2$. Expanding $\sqrt{c_k(n-1)} = \sqrt{c_k n}\sqrt{1 - 1/n} = \sqrt{c_k n} - \frac{\sqrt{c_k}}{2\sqrt{n}} + O_k(n^{-3/2})$ completes the proof.
+\end{proof}
+
+\begin{remark}[Finite-$n$ fine structure for Problem 3.35]
+Theorem~\ref{thm:p335} pins down $\max_{T \in \mathcal{T}_n} \kf{T}{k}$ to within $O_k(n^{-3/2})$ for every $k \ge 2$ (determining both the $\sqrt{n}$ and $n^{-1/2}$ terms exactly). Identifying the unique exact maximizing tree at finite $n$ for $k \ge 3$ is a delicate fine-structure question: exhaustive searches over all non-isomorphic trees up to $n = 14$ indicate that for $k = 3$ both double stars $D(d_1, d_2)$ and subdivided stars $S(2; d_1, d_2)$ compete within $O(n^{-3/2})$ depending on $n \bmod 5$, while for $k = 4$ the balanced subdivided star $S(2; \lfloor (n-3)/2 \rfloor, \lceil (n-3)/2 \rceil)$ maximizes $\kf{T}{4}$ for all $8 \le n \le 14$.
+\end{remark}
+
+\section{Formal Verification and Reproducibility}\label{sec:verify}
+
+All exact algebraic certificates, polynomial identities, Diophantine classifications, and numerical bounds in this paper are archived in the public MIT-licensed companion repository
+\begin{center}
+  \url{https://github.com/lluiseriksson/nikiforov-kyfan-extremal-graphs}
+\end{center}
+with five independent verification layers executed in continuous integration:
+\begin{enumerate}
+  \item \textbf{Zero-float exact rational verifier (\texttt{verify/verify\_zero\_float.py}):} strictly audited to AST $(0, 0, 0)$ (zero floating-point literals, zero \texttt{float()} calls, zero floating-point modules). Independently computes all nine integer Rayleigh quotients of Table~\ref{tab:obs}, constructs $p_{10}(x)$ from scratch via exact integer Faddeev and LeVerrier recursion, verifies the Lehmer identity, $p_{10}(305/152) < 0$, positivity of all $11$ coefficients of $P_{10}(201+y, 100)$, $\beta_0 > 37/18$, all Smith-family bounds ($k = 2,\dots,79$), the shifted star-crossover quartics, exact rational cosine intervals for all finite crossover pairs ($k=3$ at $n \in \{4,\dots,8\}$; $4 \le k \le 9$ at $k \le n \le 2k-1$; $4 \le k \le 13$ at $n = k^2$), the $k=3$ Diophantine uniqueness of $D(2,2)$, and the $Q(r; d)$ variance identity.
+  \item \textbf{55-digit arbitrary-precision verifier (\texttt{verify/hp\_check.py}):} verifies $\tau_{10}$, $\lambda_L$, $\beta_0$, $C_m + e$, all Smith comparisons, star crossovers, and Problem~3.35 upper and lower bounds at 55 decimal digits (\texttt{HP\_ALL\_PASS}).
+  \item \textbf{Exhaustive and adversarial test suite (\texttt{tests/test\_suite.py}):} runs under \texttt{pytest -W error}, confirming the AST $(0,0,0)$ invariant, exhaustive verification of Theorem~\ref{thm:gap} over all non-isomorphic trees of orders $n \in \{10, 11, 12\}$, exhaustive verification of Theorem~\ref{thm:p334}(b) over all connected graphs of order $n \le 7$, exhaustive verification of Theorem~\ref{thm:p335}(a) and (b) over all trees of orders $3 \le n \le 12$, and adversarial negative controls ($C_4, C_6$ at $k=4$; star reversals at $n \le n_*(k)$; sporadic Smith trees $E_8, \widetilde{E}_8$ of orders $8, 9$).
+  \item \textbf{Pure \texttt{Init}-only Lean~4.36.0 formalization (\texttt{lean/NikiforovKyFan/Main.lean}):} formally certifies $26$ core theorems (all nine Rayleigh bounds, $p_{10}(305/152) < 0$, universal positivity of $P_{10}(201+y, 100)$ for all $y \ge 0$, the Lehmer identity, $\beta_0 > 37/18$, the $D_n$ and $\widetilde{D}_n$ angle inequalities, the closed form of $S_P(k)$ and $S_P(k) - S_{C,\mathrm{odd}}(k)$, the Moore bound, both star-crossover quartics and finite certificates, the $k=3$ Diophantine theorems for $D(d_1, d_2)$ and $S(2; d_1, d_2)$, the square-root polynomial identity of Lemma~\ref{lem:sqrt-lb}, and discrete Cauchy and Schwarz) with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and axioms strictly contained in $\{\texttt{propext}, \texttt{Quot.sound}\}$.
+  \item \textbf{Constant cross-check and clean PDF build:} automated verification that every numerical constant in \texttt{paper/main.tex} matches \texttt{verify/verify\_zero\_float.py} and zero LaTeX warnings.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{BrouwerHaemers2012}
+A.~E. Brouwer and W.~H. Haemers,
+\emph{Spectra of Graphs},
+Universitext, Springer, New York, 2012.
+
+\bibitem{BrouwerNeumaier1989}
+A.~E. Brouwer and A.~Neumaier,
+The graphs with spectral radius between $2$ and $\sqrt{2+\sqrt{5}}$,
+\emph{Linear Algebra Appl.} \textbf{114/115} (1989), 273 to 276.
+
+\bibitem{GHK2001}
+D.~A. Gregory, D.~Hershkowitz, and S.~J. Kirkland,
+The spread of the spectrum of a graph,
+\emph{Linear Algebra Appl.} \textbf{332 to 334} (2001), 23 to 35.
+
+\bibitem{Gutman1977}
+I.~Gutman,
+Acyclic systems with extremal H\"uckel $\pi$-electron energy,
+\emph{Theoret. Chim. Acta} \textbf{45} (1977), 79 to 87.
+
+\bibitem{Hoffman1972}
+A.~J. Hoffman,
+On limit points of spectral radii of non-negative symmetric integral matrices,
+in \emph{Graph Theory and Applications}, Lecture Notes in Math.\ \textbf{303}, Springer, Berlin, 1972, 165 to 172.
+
+\bibitem{Nikiforov2016}
+V.~Nikiforov,
+Beyond graph energy: norms of graphs and matrices,
+\emph{Linear Algebra Appl.} \textbf{506} (2016), 82 to 138 (arXiv:1510.02850).
+
+\bibitem{Smith1970}
+J.~H. Smith,
+Some properties of the spectrum of a graph,
+in \emph{Combinatorial Structures and their Applications}, Gordon and Breach, New York, 1970, 403 to 406.
+
+\end{thebibliography}
+
+\end{document}
