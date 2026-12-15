@@ -26,3 +26,11 @@ import NikiforovKyFan.Main
 #print axioms NikiforovKyFan.subdivided_star_k3_no_equality
 #print axioms NikiforovKyFan.sqrt_lower_bound_poly
 #print axioms NikiforovKyFan.cauchy_schwarz_list
+#print axioms NikiforovKyFan.smith_boundary_eigenvectors
+#print axioms NikiforovKyFan.e6_rayleigh_and_cos_cert
+#print axioms NikiforovKyFan.lagrange_quartic_ge6
+#print axioms NikiforovKyFan.table2_crossover_squares
+#print axioms NikiforovKyFan.k4_unique_threshold_ge9
+#print axioms NikiforovKyFan.k3_finite_bounds_n6_to_n10
+#print axioms NikiforovKyFan.k3_analytic_threshold_ge11
+#print axioms NikiforovKyFan.poly_threshold_ge_6k2

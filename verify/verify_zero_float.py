@@ -407,15 +407,165 @@ def verify_moore_and_tree_max():
             assert total_var == expected
             assert total_var <= Fraction(2 * (m - 1)) + Fraction(m, 4)
 
-    # 5. Verify D_0(k) threshold arithmetic: 190/3 < 64
+    # 5. Verify L(k) threshold arithmetic: 190/3 < 64
     assert Fraction(190, 3) < 64
     print("CHECK 3 PASS: Moore bound, k=3 Diophantine uniqueness, sqrt identity, Q(m) variance.")
+
+
+def isqrt_exact(n: int) -> int:
+    """Exact integer square root using pure integer Newton iteration (zero float)."""
+    assert n >= 0
+    if n < 2:
+        return n
+    x = 1 << ((n.bit_length() + 1) // 2)
+    while True:
+        y = (x + n // x) // 2
+        if y >= x:
+            assert x * x <= n < (x + 1) * (x + 1)
+            return x
+        x = y
+
+
+def verify_r2_upgrades():
+    # 1. Exact Smith-boundary eigenvectors (A v = 2 v) for Lemma 2.1
+    def check_eig2(A, v):
+        n = len(A)
+        assert len(v) == n
+        for i in range(n):
+            av_i = sum(A[i][j] * v[j] for j in range(n))
+            assert av_i == 2 * v[i], f"Eigenvector failed at vertex {i}: {av_i} != {2 * v[i]}"
+
+    # K_{1,4}
+    check_eig2(make_adj(5, [(0, 1), (0, 2), (0, 3), (0, 4)]), [2, 1, 1, 1, 1])
+    # Dtilde_s for s = 6..12
+    for s in range(6, 13):
+        p_len = s - 4
+        edges = [(i, i + 1) for i in range(p_len - 1)]
+        edges += [(0, p_len), (0, p_len + 1), (p_len - 1, p_len + 2), (p_len - 1, p_len + 3)]
+        v = [2] * p_len + [1, 1, 1, 1]
+        check_eig2(make_adj(s, edges), v)
+    # T(2,2,2), T(1,3,3), T(1,2,5)
+    check_eig2(spider_adj([2, 2, 2]), [3, 2, 1, 2, 1, 2, 1])
+    check_eig2(spider_adj([1, 3, 3]), [4, 2, 3, 2, 1, 3, 2, 1])
+    check_eig2(spider_adj([1, 2, 5]), [6, 3, 4, 2, 5, 4, 3, 2, 1])
+
+    # 2. E_6 = T(1,2,2) Rayleigh certificate and cos(pi/9) < cos(1/3) < 19/20
+    A_e6 = spider_adj([1, 2, 2])
+    v_e6 = [4, 2, 3, 2, 3, 2]
+    num_e6, den_e6, rq_e6 = rayleigh_exact(A_e6, v_e6)
+    assert (num_e6, den_e6) == (88, 46)
+    assert rq_e6 == Fraction(44, 23) > Fraction(19, 10)
+    cos_third_ub = Fraction(1) - Fraction(1, 18) + Fraction(1, 24 * 81)
+    assert cos_third_ub == Fraction(1837, 1944) < Fraction(19, 20)
+    assert 20 * 1837 == 36740 < 36936 == 19 * 1944
+
+    # 3. Polynomial threshold N_0(k) > max(10, 6*k^2, 2*k+2) for k = 2..100
+    for k in range(2, 101):
+        L = isqrt_exact(64 * k * (k + 1) * (k + 3))
+        assert L >= 43
+        N0 = (k - 1) * (L + 1) * ((k * k - 1) + (k * k - 2) ** 2 * L) + 1
+        assert N0 > max(10, 6 * k * k, 2 * k + 2)
+
+    # 4. Shifted Lagrange quartic for k = t + 6 (u = t + 7 >= 7)
+    lagrange_coeffs = [1360769, 3132500, 1288504, 191296, 9604]
+    for t in range(10):
+        u = t + 7
+        lhs = (98 * u * u - 154 * u - 121) ** 2 - 8 * (u - 2) * (77 * u) ** 2
+        rhs = sum(lagrange_coeffs[j] * (t ** j) for j in range(5))
+        assert lhs == rhs and lhs > 0
+
+    # 5. Exact Machin pi bounds + alternating Taylor cos bounds certifying all 19 Table 2 entries
+    def arctan_inv_interval(inv_x, terms):
+        x = Fraction(1, inv_x)
+        x2 = x * x
+        s = Fraction(0)
+        p = x
+        s_prev = Fraction(0)
+        for j in range(terms):
+            term = p / (2 * j + 1)
+            if j % 2 == 0:
+                s += term
+            else:
+                s -= term
+            if j == terms - 2:
+                s_prev = s
+            p *= x2
+        return (s if s < s_prev else s_prev), (s if s > s_prev else s_prev)
+
+    a5_lo, a5_hi = arctan_inv_interval(5, 22)
+    a239_lo, a239_hi = arctan_inv_interval(239, 10)
+    pi_lo_m = 16 * a5_lo - 4 * a239_hi
+    pi_hi_m = 16 * a5_hi - 4 * a239_lo
+    assert pi_lo_m < pi_hi_m
+
+    def cos_taylor_interval(theta_lo, theta_hi, terms=12):
+        def cos_pt(x):
+            x2 = x * x
+            s = Fraction(0)
+            term = Fraction(1)
+            s_prev = Fraction(0)
+            for j in range(terms):
+                if j % 2 == 0:
+                    s += term
+                else:
+                    s -= term
+                if j == terms - 2:
+                    s_prev = s
+                term = term * x2 / ((2 * j + 1) * (2 * j + 2))
+            return (s if s < s_prev else s_prev), (s if s > s_prev else s_prev)
+        return cos_pt(theta_hi)[0], cos_pt(theta_lo)[1]
+
+    def path_kf_exact_interval(k, n):
+        lo = Fraction(0)
+        hi = Fraction(0)
+        for j in range(1, k + 1):
+            r = (j + 1) // 2
+            if 2 * r > n + 1:
+                continue
+            c_lo, c_hi = cos_taylor_interval(Fraction(r, n + 1) * pi_lo_m, Fraction(r, n + 1) * pi_hi_m)
+            lo += 2 * c_lo
+            hi += 2 * c_hi
+        return lo, hi
+
+    table2_certs = [
+        (3, 4, 3854101, ">"), (3, 5, 4464101, ">"), (3, 6, 4850855, ">"),
+        (3, 7, 5109731, ">"), (3, 8, 5290860, "<"),
+        (4, 6, 6097834, ">"), (4, 7, 6523945, ">"),
+        (5, 8, 7822948, ">"), (5, 9, 8215864, ">"),
+        (4, 16, 7661782, "<"), (5, 25, 9724636, "<"), (6, 36, 11798986, "<"),
+        (7, 49, 13826882, "<"), (8, 64, 15860162, "<"), (9, 81, 17875475, "<"),
+        (10, 100, 19893727, "<"), (11, 121, 21903307, "<"),
+        (12, 144, 23914649, "<"), (13, 169, 25921179, "<"),
+    ]
+    scale = 10 ** 6
+    for k, n, q, direction in table2_certs:
+        lo, hi = path_kf_exact_interval(k, n)
+        cert = Fraction(q, scale)
+        rhs2 = 4 * (n - 1)
+        if direction == ">":
+            assert cert <= lo, f"Table 2 lo bound invalid at {(k, n)}"
+            assert q * q > rhs2 * (scale * scale)
+        else:
+            assert cert >= hi, f"Table 2 hi bound invalid at {(k, n)}"
+            assert q * q < rhs2 * (scale * scale)
+
+    # 6. Problem 3.35(e): k=4 threshold 400*(n-1) > 3189 (n >= 9) and k=3 finite cases n=6..10
+    assert 400 * 8 == 3200 > 3189
+    assert 128 * 10 == 1280 > 1225
+    for num, rad in [(173, 3), (244, 6), (412, 17), (141, 2), (316, 10), (538, 29), (360, 13)]:
+        assert num * num < rad * 10000
+    assert 6 * 173 + 8 * 244 == 2990 > 2840
+    assert 3 * 412 + 16 * 141 == 3492 > 3340
+    assert 6 * 244 + 8 * 316 == 3992 > 3840
+    assert 3 * 538 + 8 * 360 == 4494 > 4340
+    print("CHECK 4 PASS: Smith eigenvectors, E6 cert, polynomial N0(k), Lagrange quartic, Table 2, k=3,4 bounds.")
 
 
 def main():
     verify_obstructions_and_lehmer()
     verify_smith_and_star_bounds()
     verify_moore_and_tree_max()
+    verify_r2_upgrades()
     print("ZERO_FLOAT_ALL_PASS")
 
 

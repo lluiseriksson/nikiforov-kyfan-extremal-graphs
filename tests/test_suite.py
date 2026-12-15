@@ -150,3 +150,45 @@ def test_adversarial_negative_controls():
         best_ub_true = math.sqrt(5 * (n - 1))
         naive_ub = math.sqrt(6 * (n - 1))
         assert best_ub_true < naive_ub - 0.5
+
+
+def test_forest_matching_lemma_and_k3_k4_extremal_trees():
+    """Verify Lemma 5.3 on all trees n=6..12 and Theorem 1.2(e) exact maximizers at k=3,4."""
+    for n in range(5, 13):
+        trees = list(nx.nonisomorphic_trees(n))
+        best_k4 = (-1.0, None)
+        second_k4 = -1.0
+        best_k3 = (-1.0, None)
+        for T in trees:
+            A = nx.to_numpy_array(T, dtype=float)
+            sv = np.sort(np.abs(np.linalg.eigvalsh(A)))[::-1]
+            nu = len(nx.max_weight_matching(T, maxcardinality=True))
+            # Check Forest-Matching Singular Value Lower Bound for all q in 2..nu
+            for q in range(2, nu + 1):
+                sq2 = float(sv[2 * q - 1] ** 2)
+                lb = ((q - 1) / (2 * q - 1)) ** (q - 1)
+                assert sq2 > lb, f"Forest-matching bound failed at n={n}, q={q}: {sq2} <= {lb}"
+            kf4 = float(np.sum(sv[:4]))
+            if kf4 > best_k4[0]:
+                second_k4 = best_k4[0]
+                best_k4 = (kf4, T)
+            elif kf4 > second_k4:
+                second_k4 = kf4
+            kf3 = float(np.sum(sv[:3]))
+            if kf3 > best_k3[0]:
+                best_k3 = (kf3, (nu, T))
+        # Unique k=4 maximizer for n=5..12 is balanced S(2; floor((n-3)/2), ceil((n-3)/2))
+        d1 = (n - 3) // 2
+        d2 = (n - 3) - d1
+        S_bal = nx.Graph([(0, 1), (1, 2)])
+        idx = 3
+        for _ in range(d1):
+            S_bal.add_edge(0, idx)
+            idx += 1
+        for _ in range(d2):
+            S_bal.add_edge(2, idx)
+            idx += 1
+        assert nx.is_isomorphic(best_k4[1], S_bal), f"k=4 maximizer mismatch at n={n}"
+        assert best_k4[0] > second_k4 + 1e-6
+        # k=3 maximizer has matching number 2 for all n=5..12
+        assert best_k3[1][0] == 2, f"k=3 maximizer nu != 2 at n={n}"

@@ -65,6 +65,6 @@ jobs:
                   axioms = {a.strip() for a in rhs[1:-1].split(",") if a.strip()}
                   bad = axioms - allowed
                   assert not bad, f"Disallowed axioms {bad} in: {line}"
-          assert count == 26, f"Expected 26 audited theorems, got {count}"
-          print(f"LEAN_AXIOM_AUDIT_PASS: {count}/26 theorems strictly in {{propext, Quot.sound}}")
+          assert count == 34, f"Expected 34 audited theorems, got {count}"
+          print(f"LEAN_AXIOM_AUDIT_PASS: {count}/34 theorems strictly in {{propext, Quot.sound}}")
           PY

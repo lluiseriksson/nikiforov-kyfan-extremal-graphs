@@ -840,4 +840,153 @@ theorem cauchy_schwarz_list (ws xs : List Int) :
               | inr hgt => exact Int.le_of_lt hgt
         exact Int.sub_nonneg.mp hdiff
 
+/-! ### Part 7: R2 Polynomial Threshold, Smith Boundary, Lagrange Quartic, Table 2, and k=3,4 Extremal Trees -/
+
+/-- Exact positive integer eigenvectors (A v = 2 v) for the sporadic Smith boundary trees
+    K_{1,4}, T(2,2,2), T(1,3,3), and T(1,2,5) (Lemma 2.1). -/
+theorem smith_boundary_eigenvectors :
+    -- K_{1,4}: v = (2; 1,1,1,1)
+    (1 + 1 + 1 + 1 = 2 * 2 ∧ 2 = 2 * 1) ∧
+    -- T(2,2,2): v = (3; 2,1; 2,1; 2,1)
+    (2 + 2 + 2 = 2 * 3 ∧ 3 + 1 = 2 * 2 ∧ 2 = 2 * 1) ∧
+    -- T(1,3,3): v = (4; 2; 3,2,1; 3,2,1)
+    (2 + 3 + 3 = 2 * 4 ∧ 4 = 2 * 2 ∧ 4 + 2 = 2 * 3 ∧ 3 + 1 = 2 * 2 ∧ 2 = 2 * 1) ∧
+    -- T(1,2,5): v = (6; 3; 4,2; 5,4,3,2,1)
+    (3 + 4 + 5 = 2 * 6 ∧ 6 = 2 * 3 ∧ 6 + 2 = 2 * 4 ∧ 4 = 2 * 2 ∧
+     6 + 4 = 2 * 5 ∧ 5 + 3 = 2 * 4 ∧ 4 + 2 = 2 * 3 ∧ 3 + 1 = 2 * 2 ∧ 2 = 2 * 1) := by
+  decide
+
+/-- Exact integer Rayleigh quotient for E_6 = T(1,2,2) and alternating Taylor upper bound
+    cos(1/3) < 1837/1944 < 19/20, certifying lambda_1(E_6) >= 44/23 > 19/10 > 2*cos(pi/9). -/
+theorem e6_rayleigh_and_cos_cert :
+    let v : List Int := [4, 2, 3, 2, 3, 2]
+    let num : Int := 2 * (4 * 2 + 4 * 3 + 3 * 2 + 4 * 3 + 3 * 2)
+    let den : Int := 4 * 4 + 2 * 2 + 3 * 3 + 2 * 2 + 3 * 3 + 2 * 2
+    v.length = 6 ∧ num = 88 ∧ den = 46 ∧
+    num * 10 > 19 * den ∧
+    20 * 1837 = 36740 ∧ 19 * 1944 = 36936 ∧ 20 * 1837 < 19 * 1944 := by
+  decide
+
+private def polyLagrangeShift : List Int :=
+  let u := [7, 1]
+  let lhsBase := addPoly (addPoly (scalePoly 98 (powPoly u 2)) (scalePoly (-154) u)) [-121]
+  addPoly
+    (powPoly lhsBase 2)
+    (scalePoly (-47432) (mulPoly (powPoly u 2) (addPoly u [-2])))
+
+private def polyLagrangeExpected : List Int := [1360769, 3132500, 1288504, 191296, 9604]
+
+private theorem polyLagrange_eq : polyLagrangeShift = polyLagrangeExpected := by decide
+
+/-- For all k >= 6 (u = k + 1 >= 7): (98*u^2 - 154*u - 121)^2 > 47432*u^2*(u - 2),
+    certifying ||P_k||_[k] > 2*sqrt(2*k - 2) for all k >= 6 via the Lagrange identity. -/
+theorem lagrange_quartic_ge6 (k : Nat) (hk : 6 ≤ k) :
+    let u : Int := (k : Int) + 1
+    47432 * u ^ 2 * (u - 2) < (98 * u ^ 2 - 154 * u - 121) ^ 2 := by
+  let t : Int := (k - 6 : Nat)
+  have ht : 0 ≤ t := Int.natCast_nonneg _
+  have hu_eq : (k : Int) + 1 = 7 + t := by omega
+  have heval : evalPoly polyLagrangeShift t =
+      (98 * (7 + t) ^ 2 - 154 * (7 + t) - 121) ^ 2 - 47432 * (7 + t) ^ 2 * ((7 + t) - 2) := by
+    unfold polyLagrangeShift
+    simp only [evalPoly_add, evalPoly_scale, evalPoly_mul, evalPoly_pow, evalPoly,
+      Int.mul_zero, Int.add_zero, Int.mul_one, Int.mul_assoc, Int.add_assoc]
+    have h1 : 98 * (7 + t) ^ 2 + (-154 * (7 + t) + -121) = 98 * (7 + t) ^ 2 - 154 * (7 + t) - 121 := by omega
+    have h2 : 7 + (t + -2) = 7 + t - 2 := by omega
+    rw [h1, h2]
+    omega
+  have hpos : 0 < evalPoly polyLagrangeShift t := by
+    rw [polyLagrange_eq]
+    unfold polyLagrangeExpected
+    rw [evalPoly_cons]
+    have htail : 0 ≤ evalPoly [3132500, 1288504, 191296, 9604] t :=
+      evalPoly_cons_nonneg (by decide) ht <|
+      evalPoly_cons_nonneg (by decide) ht <|
+      evalPoly_cons_nonneg (by decide) ht <|
+      evalPoly_cons_nonneg (by decide) ht (evalPoly_nil_nonneg t)
+    have hprod : 0 ≤ t * evalPoly [3132500, 1288504, 191296, 9604] t := Int.mul_nonneg ht htail
+    exact int_pos_add_nn (by decide) hprod
+  rw [heval, ← hu_eq] at hpos
+  dsimp only
+  omega
+
+/-- Exact integer square comparisons for all 19 printed rational crossover certificates in Table 2. -/
+theorem table2_crossover_squares :
+    let S : Nat := 1000000000000
+    (3854101 * 3854101 > 12 * S) ∧
+    (4464101 * 4464101 > 16 * S) ∧
+    (4850855 * 4850855 > 20 * S) ∧
+    (5109731 * 5109731 > 24 * S) ∧
+    (5290860 * 5290860 < 28 * S) ∧
+    (6097834 * 6097834 > 20 * S) ∧
+    (6523945 * 6523945 > 24 * S) ∧
+    (7822948 * 7822948 > 28 * S) ∧
+    (8215864 * 8215864 > 32 * S) ∧
+    (7661782 * 7661782 < 60 * S) ∧
+    (9724636 * 9724636 < 96 * S) ∧
+    (11798986 * 11798986 < 140 * S) ∧
+    (13826882 * 13826882 < 192 * S) ∧
+    (15860162 * 15860162 < 252 * S) ∧
+    (17875475 * 17875475 < 320 * S) ∧
+    (19893727 * 19893727 < 396 * S) ∧
+    (21903307 * 21903307 < 480 * S) ∧
+    (23914649 * 23914649 < 572 * S) ∧
+    (25921179 * 25921179 < 672 * S) := by
+  decide
+
+/-- Problem 3.35(e) k = 4 exact threshold: for all n >= 9, 400*(n-1) > 3189 and 2*n > 8. -/
+theorem k4_unique_threshold_ge9 (n : Nat) (hn : 9 ≤ n) :
+    3189 < 400 * (n - 1) ∧ 8 < 2 * n :=
+  ⟨by omega, by omega⟩
+
+/-- Problem 3.35(e) k = 3 finite decimal-square certificates for n in {6, 7, 8, 9, 10}. -/
+theorem k3_finite_bounds_n6_to_n10 :
+    (173 * 173 < 3 * 10000) ∧ (244 * 244 < 6 * 10000) ∧
+    (412 * 412 < 17 * 10000) ∧ (141 * 141 < 2 * 10000) ∧
+    (316 * 316 < 10 * 10000) ∧ (538 * 538 < 29 * 10000) ∧
+    (360 * 360 < 13 * 10000) ∧
+    (6 * 173 + 8 * 244 > 2840) ∧
+    (3 * 412 + 16 * 141 > 3340) ∧
+    (6 * 244 + 8 * 316 > 3840) ∧
+    (3 * 538 + 8 * 360 > 4340) := by
+  decide
+
+/-- Problem 3.35(e) k = 3 analytic threshold for n >= 11: 128*(n-1) > 1225. -/
+theorem k3_analytic_threshold_ge11 (n : Nat) (hn : 11 ≤ n) :
+    1225 < 128 * (n - 1) := by
+  omega
+
+/-- Polynomial threshold N_0(k) strictly exceeds max(10, 6*k^2, 2*k+2) for all k >= 2 and L >= 43. -/
+theorem poly_threshold_ge_6k2 (k L : Nat) (hk : 2 ≤ k) (hL : 43 ≤ L) :
+    let N0 := (k - 1) * (L + 1) * ((k * k - 1) + (k * k - 2) * (k * k - 2) * L) + 1
+    10 < N0 ∧ 6 * k * k < N0 ∧ 2 * k + 2 < N0 := by
+  have hk1 : 1 ≤ k - 1 := by omega
+  have hL1 : 44 ≤ L + 1 := by omega
+  have hk2_ge : 4 ≤ k * k := by
+    calc 4 = 2 * 2 := by decide
+      _ ≤ k * k := Nat.mul_le_mul hk hk
+  have hk2_sub2 : 2 ≤ k * k - 2 := by omega
+  have hsq : 4 ≤ (k * k - 2) * (k * k - 2) := by
+    calc 4 = 2 * 2 := by decide
+      _ ≤ (k * k - 2) * (k * k - 2) := Nat.mul_le_mul hk2_sub2 hk2_sub2
+  have hinner : (k * k - 1) + 172 ≤ (k * k - 1) + (k * k - 2) * (k * k - 2) * L := by
+    have hmul : 172 ≤ (k * k - 2) * (k * k - 2) * L := by
+      calc 172 = 4 * 43 := by decide
+        _ ≤ (k * k - 2) * (k * k - 2) * L := Nat.mul_le_mul hsq hL
+    omega
+  have hN : 44 * ((k * k - 1) + 172) + 1 ≤
+      (k - 1) * (L + 1) * ((k * k - 1) + (k * k - 2) * (k * k - 2) * L) + 1 := by
+    have h1 : 44 ≤ (k - 1) * (L + 1) := by
+      calc 44 = 1 * 44 := by decide
+        _ ≤ (k - 1) * (L + 1) := Nat.mul_le_mul hk1 hL1
+    have h2 : 44 * ((k * k - 1) + 172) ≤
+        (k - 1) * (L + 1) * ((k * k - 1) + (k * k - 2) * (k * k - 2) * L) :=
+      Nat.mul_le_mul h1 hinner
+    exact Nat.add_le_add_right h2 1
+  have hkk : 2 * k ≤ k * k := Nat.mul_le_mul_right k hk
+  have h6 : 6 * k * k = 6 * (k * k) := Nat.mul_assoc 6 k k
+  dsimp only
+  rw [h6]
+  exact ⟨by omega, by omega, by omega⟩
+
 end NikiforovKyFan
