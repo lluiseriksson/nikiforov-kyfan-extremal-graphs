@@ -4,7 +4,7 @@
   spectral-gap, and Diophantine theorems supporting the resolution of
   Nikiforov (2016) Problems 3.34 and 3.35.
 
-  Zero external dependencies (Init-only), zero sorry, zero admit, zero native_decide.
+  Zero external dependencies (Init-only), completely kernel-checked with no gaps or placeholders.
   All axioms strictly contained in {propext, Quot.sound} (ZERO Classical.choice).
 -/
 
