@@ -254,7 +254,7 @@ For part~(b), exact integer evaluation of $\det(xI_{10} - A(T(1,2,6)))$ yields \
   (t+1)^{10} - 9t(t+1)^8 &+ 27t^2(t+1)^6 - 31t^3(t+1)^4 + 12t^4(t+1)^2 - t^5 \\
   &= t^{10} + t^9 - t^7 - t^6 - t^5 - t^4 - t^3 + t + 1 = L_{10}(t),
 \end{align*}
-establishing $\tau_{10} = \sqrt{\lambda_L} + \lambda_L^{-1/2}$. Evaluating the cleared-denominator polynomial $P_{10}(p, q) := q^{10} p_{10}(p/q)$ gives $P_{10}(305, 152) < 0$, so $p_{10}(305/152) < 0$; since $p_{10}(x) \to +\infty$ as $x \to +\infty$, we have $\tau_{10} > \frac{305}{152}$. Furthermore, expanding $P_{10}(201 + y, 100)$ in powers of $y$ yields
+establishing that $\sqrt{\lambda_L} + \lambda_L^{-1/2}$ is a root of $p_{10}(x)$ in $(2, \infty)$. Deleting the unique degree-$3$ vertex of $T(1,2,6)$ leaves a forest of paths whose eigenvalues all lie in $(-2, 2)$, so by Cauchy interlacing $\tau_{10}$ is the unique root of $p_{10}(x)$ in $(2, \infty)$. Since $t \mapsto \sqrt{t} + t^{-1/2}$ maps $(1, \infty)$ bijectively and strictly increasingly onto $(2, \infty)$, this establishes $\tau_{10} = \sqrt{\lambda_L} + \lambda_L^{-1/2}$. Evaluating the cleared-denominator polynomial $P_{10}(p, q) := q^{10} p_{10}(p/q)$ gives $P_{10}(305, 152) < 0$, so $p_{10}(305/152) < 0$; since $p_{10}(x) \to +\infty$ as $x \to +\infty$, we have $\tau_{10} > \frac{305}{152}$. Furthermore, expanding $P_{10}(201 + y, 100)$ in powers of $y$ yields
 \begin{align*}
   P_{10}(201 + y, 100)
   &= 55735392798717712001 + 167811215233125698010\,y \\
@@ -298,7 +298,7 @@ The eigenvalues of $P_n$, $D_n$, $C_n$, and $\widetilde{D}_n$ are classical and 
   \operatorname{Spec}(C_n) &= \left\{ 2\cos\frac{2j\pi}{n} : 0 \le j \le n-1 \right\}, \\
   \operatorname{Spec}(\widetilde{D}_n) &= \{2, -2, 0, 0\} \cup \left\{ 2\cos\frac{j\pi}{n-3} : 1 \le j \le n-4 \right\}.
 \end{align*}
-Consequently, whenever $n \ge 2k$, the $k$ largest singular values are strictly positive and ordered as follows:
+Consequently, whenever $n \ge 2k$ (with $n \ge 5$ for $\widetilde{D}_n$), the $k$ largest singular values are strictly positive and ordered as follows:
 \begin{itemize}
   \item $\sigma_j(P_n) = 2\cos\frac{\lceil j/2 \rceil \pi}{n+1}$ for $1 \le j \le k$;
   \item $\sigma_j(D_n) = 2\cos\frac{(2\lceil j/2 \rceil - 1)\pi}{2n-2}$ for $1 \le j \le k$;
@@ -427,7 +427,7 @@ Choose two vertices $u, v \in V(G)$ with $\dist_G(u, v) = D$ and let $Q$ be a sh
 \]
 Now apply Theorem~\ref{thm:gap} (valid since $n \ge 10$):
 \begin{itemize}
-  \item If $G$ is bipartite, then $\sigma_1(G) = \sigma_2(G) = \lambda_1(G) \ge \tau_{10} > 2 + \frac{1}{152}$, so $\sigma_1(G) + \sigma_2(G) > 4 + \frac{1}{76}$, and summing the interlacing lower bound over $3 \le j \le k$ gives
+  \item If $G$ is bipartite, then $\sigma_1(G) = \sigma_2(G) = \lambda_1(G) \ge \tau_{10} > 2 + \frac{1}{152}$ (whether $G$ is a tree or contains an even cycle, as $\beta_0 > \frac{37}{18} > \frac{201}{100} > \tau_{10}$), so $\sigma_1(G) + \sigma_2(G) > 4 + \frac{1}{76}$, and summing the interlacing lower bound over $3 \le j \le k$ gives
   \[
     \kf{G}{k} > 2k + \frac{1}{76} - \frac{\pi^2(S_P(k) - 2)}{(D+2)^2} > 2k + \frac{1}{76} - \frac{\pi^2 S_P(k)}{(D+2)^2}.
   \]
@@ -452,7 +452,7 @@ where $S(G)$ is the spectral spread of $G$. By the theorem of Gregory, Hershkowi
 \medskip
 \noindent\textbf{Part (c).} For any $k \ge 3$ and $n \ge k$, the star $S_n = K_{1,n-1}$ has nonzero singular value $\sqrt{n-1}$ with multiplicity~$2$, so $\kf{S_n}{k} = 2\sqrt{n-1}$. Whenever $n \ge k^2 + 1$, we have $\kf{S_n}{k} = 2\sqrt{n-1} \ge 2k > \kf{P_n}{k}$.
 
-For $k = 3$, $S_3 \cong P_3$ gives equality at $n = 3$. For $n \in \{4, 5, 6, 7\}$, $\kf{S_n}{3} < \kf{P_n}{3}$ (for example, at $n = 7$, $\kf{P_7}{3} = 4\cos\frac{\pi}{8} + 2\cos\frac{\pi}{4} = 2\sqrt{2+\sqrt{2}} + \sqrt{2} > 2\sqrt{6} = \kf{S_7}{3}$, which reduces by squaring twice to $16\sqrt{6} > 25$, i.e.\ $1536 > 625$; all four values $n \in \{4, 5, 6, 7\}$ are certified in exact rational arithmetic in Section~\ref{sec:verify}). Conversely, at $n = 8$, exact rational cosine intervals certify $\kf{P_8}{3}^2 < 28 = \kf{S_8}{3}^2$; at $n = 9$, $\kf{P_9}{3} < 4 + 2\cos\frac{\pi}{5} = 4 + \frac{1+\sqrt{5}}{2} < 5.62 < 5.65 < 4\sqrt{2} = \kf{S_9}{3}$ (since $5 < 2.24^2$ and $5.65^2 < 32$); and for all $n \ge 10 = 3^2 + 1$, $\kf{S_n}{3} \ge 6 > \kf{P_n}{3}$.
+For $k = 3$, $S_3 \cong P_3$ gives equality at $n = 3$. For $n \in \{4, 5, 6, 7\}$, $\kf{S_n}{3} < \kf{P_n}{3}$ (for example, at $n = 7$, $\kf{P_7}{3} = 4\cos\frac{\pi}{8} + 2\cos\frac{\pi}{4} = 2\sqrt{2+\sqrt{2}} + \sqrt{2} > 2\sqrt{6} = \kf{S_7}{3}$, which reduces by squaring to $2\sqrt{2} + 4\sqrt{3} > 9$ and squaring again to $16\sqrt{6} > 25$, i.e.\ $1536 > 625$; all four values $n \in \{4, 5, 6, 7\}$ are certified in exact rational arithmetic in Section~\ref{sec:verify}). Conversely, at $n = 8$, exact rational cosine intervals certify $\kf{P_8}{3}^2 < 28 = \kf{S_8}{3}^2$; at $n = 9$, $\kf{P_9}{3} < 4 + 2\cos\frac{\pi}{5} = 4 + \frac{1+\sqrt{5}}{2} < 5.62 < 5.65 < 4\sqrt{2} = \kf{S_9}{3}$ (since $5 < 2.24^2$ and $5.65^2 < 32$); and for all $n \ge 10 = 3^2 + 1$, $\kf{S_n}{3} \ge 6 > \kf{P_n}{3}$.
 
 Now fix $k \ge 4$. We verify $\kf{S_n}{k} < \kf{P_n}{k}$ on the entire range $k \le n \le k^2 - 1$ in two ranges:
 \begin{enumerate}
@@ -469,7 +469,7 @@ Now fix $k \ge 4$. We verify $\kf{S_n}{k} < \kf{P_n}{k}$ on the entire range $k 
     2400 k^4 &- 987 k(k^3 + 3k^2 + 5k + 3) \\
     &= 81420 + 177159 t + 95181 t^2 + 19647 t^3 + 1413 t^4 > 0,
   \end{align*}
-  proving $h_k(k^2 - 1) > \pi^2 k S_P(k)$ for all $k \ge 4$. At $n = 2k$, for $k \ge 5$ we have $(2k+1)(k-1) = 2k^2 - k - 1 > \sqrt{2} k^2$ (since $(2k^2 - k - 1)^2 - 2k^4 = 2k^4 - 4k^3 - 3k^2 + 2k + 1 > 0$ for $k \ge 5$), so $h_k(2k) = (2k+1)^2(k-1)^2 > 2k^4 = h_k(k^2-1) > \pi^2 k S_P(k)$; and at $k = 4$, $h_4(8) = 729 > 394.8 = \frac{987}{100} \cdot 4 \cdot S_P(4)$. Hence $\kf{S_n}{k} < \kf{P_n}{k}$ for all $k \ge 4$ and all $2k \le n \le k^2 - 1$.
+  proving $h_k(k^2 - 1) > \pi^2 k S_P(k)$ for all $k \ge 4$. At $n = 2k$, for $k \ge 5$ we have $(2k+1)(k-1) = 2k^2 - k - 1 > \sqrt{2} k^2$ (since $(2k^2 - k - 1)^2 - 2k^4 = k^2(2k(k-2) - 3) + 2k + 1 > 0$ for $k \ge 5$), so $h_k(2k) = (2k+1)^2(k-1)^2 > 2k^4 = h_k(k^2-1) > \pi^2 k S_P(k)$; and at $k = 4$, $h_4(8) = 729 > 394.8 = \frac{987}{100} \cdot 4 \cdot S_P(4)$. Hence $\kf{S_n}{k} < \kf{P_n}{k}$ for all $k \ge 4$ and all $2k \le n \le k^2 - 1$.
 
   \item \emph{Range $k \le n \le 2k - 1$.} By Lemma~\ref{lem:interlacing}, $\kf{P_n}{k} \ge \kf{P_k}{k}$. By concavity of $\cos$ on $[0, \pi/2]$, $\cos x \ge 1 - \frac{2}{\pi} x$ for $x \in [0, \pi/2]$. Writing $m := \lfloor k/2 \rfloor$,
   \[
@@ -545,8 +545,8 @@ Taking $G = T \in \mathcal{T}_n$ gives $m = n - 1$ and $\kf{T}{k} \le \sqrt{c_k(
     \[
       (3u - 8)(3v - 8) = 100.
     \]
-    Hence $|3u - 8| \le 100$ and $|3v - 8| \le 100$, so $u, v \le 36$, giving $15 d_1 = 4u + v \le 180$ and $15 d_2 = u + 4v \le 180$, i.e.\ $1 \le d_1, d_2 \le 12$. Checking all integer divisor pairs of $100$ (with $a \equiv b \equiv 1 \pmod{3}$ and $4u + v \equiv u + 4v \equiv 0 \pmod{15}$) leaves the unique solution $(3u-8, 3v-8) = (10, 10)$, giving $u = v = 6$ and $d_1 = d_2 = 2$. For $D(2,2)$ ($n = 6$), $\det(xI_6 - A(D(2,2))) = x^2(x^2 - 4)(x^2 - 1)$, so $s_1 = 2$, $s_2 = 1$, and $\kf{D(2,2)}{3} = 2 + 2 + 1 = 5 = \sqrt{5(6-1)}$.
-    \item If $\diam(T) = 4$, then $P$ has $5$ vertices $v_0 v_1 v_2 v_3 v_4$. No vertex outside $P$ can attach to $v_0$ or $v_4$, and no neighbor of $v_1$ or $v_3$ outside $P$ can have another neighbor (else $\diam(T) \ge 5$). Moreover, any vertex attached to $v_2$ outside $P$ would yield a matching of size~$3$ together with $v_0 v_1$ and $v_3 v_4$, contradicting $\nu(T) = 2$. Thus every vertex outside $P$ is a leaf adjacent to $v_1$ or $v_3$, so $T$ is the subdivided star $S(2; d_1, d_2)$ ($d_1, d_2 \ge 1$) with $2$ hubs on one bipartition side and Gram matrix $M = \begin{pmatrix} a & 1 \\ 1 & b \end{pmatrix}$, where $a := d_1 + 1 \ge 2$ and $b := d_2 + 1 \ge 2$. Here $\mu_1 + \mu_2 = \Tr(M) = a + b$ and $\mu_1 \mu_2 = \det(M) = ab - 1$, so \eqref{eq:k3-ratio} becomes $25(ab - 1) = 4(a + b)^2$. Setting $x := 4a - b$ and $y := 4b - a$, this rewrites as $xy = 25$. Hence $|x|, |y| \le 25$, giving $15a = 4x + y \le 125$ and $a, b \le 8$. Checking all divisor pairs of $25$ yields no integer solutions with $a, b \ge 1$.
+    Hence $\alpha := 3u - 8$ and $\beta := 3v - 8$ satisfy $\alpha \beta = 100$ with $\alpha + \beta = 9(d_1 + d_2) - 16 \ge 2 > 0$, so $\alpha, \beta > 0$ and $\alpha \equiv \beta \equiv 1 \pmod{3}$. The only positive divisor pairs of $100$ in this residue class are $(\alpha, \beta) \in \{(1, 100), (4, 25), (10, 10), (25, 4), (100, 1)\}$, corresponding to $(u, v) \in \{(3, 36), (4, 11), (6, 6), (11, 4), (36, 3)\}$ and $15 d_1 = 4u + v \in \{48, 27, 30, 48, 147\}$. Only $(u, v) = (6, 6)$ is divisible by~$15$, yielding the unique solution $d_1 = d_2 = 2$. For $D(2,2)$ ($n = 6$), $\det(xI_6 - A(D(2,2))) = x^2(x^2 - 4)(x^2 - 1)$, so $s_1 = 2$, $s_2 = 1$, and $\kf{D(2,2)}{3} = 2 + 2 + 1 = 5 = \sqrt{5(6-1)}$.
+    \item If $\diam(T) = 4$, then $P$ has $5$ vertices $v_0 v_1 v_2 v_3 v_4$. No vertex outside $P$ can attach to $v_0$ or $v_4$, and no neighbor of $v_1$ or $v_3$ outside $P$ can have another neighbor (else $\diam(T) \ge 5$). Moreover, any vertex attached to $v_2$ outside $P$ would yield a matching of size~$3$ together with $v_0 v_1$ and $v_3 v_4$, contradicting $\nu(T) = 2$. Thus every vertex outside $P$ is a leaf adjacent to $v_1$ or $v_3$, so $T$ is the subdivided star $S(2; d_1, d_2)$ ($d_1, d_2 \ge 1$) with $2$ hubs on one bipartition side and Gram matrix $M = \begin{pmatrix} a & 1 \\ 1 & b \end{pmatrix}$, where $a := d_1 + 1 \ge 2$ and $b := d_2 + 1 \ge 2$. Here $\mu_1 + \mu_2 = \Tr(M) = a + b$ and $\mu_1 \mu_2 = \det(M) = ab - 1$, so \eqref{eq:k3-ratio} becomes $25(ab - 1) = 4(a + b)^2$. Setting $x := 4a - b$ and $y := 4b - a$, this rewrites as $xy = 25$ with $x + y = 3(a + b) > 0$, so $x, y > 0$. The only positive divisor pairs of $25$ are $(x, y) \in \{(1, 25), (5, 5), (25, 1)\}$, giving $15a = 4x + y \in \{29, 25, 101\}$, none of which is divisible by~$15$. Hence no integer solution exists.
   \end{itemize}
 \end{itemize}
 This completes the classification of all equality cases.
